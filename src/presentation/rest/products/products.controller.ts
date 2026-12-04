@@ -23,6 +23,7 @@ import {
 import type { Response } from 'express';
 import { ProductsService } from '../../../application/products/products.service.js';
 import type { StockChange } from '../../../domain/models/product.model.js';
+import { API_PREFIX } from '../../http/configure-app.js';
 import { ApiProblemResponses } from '../../http/openapi/api-problem-responses.decorator.js';
 import { ProductPolicy } from './product.policy.js';
 import {
@@ -33,6 +34,9 @@ import {
 } from './products-request.dto.js';
 import { PaginatedProductsResponseDto, ProductResponseDto } from './products-response.dto.js';
 
+const PRODUCTS_PATH = 'products';
+const API_VERSION = '1';
+
 /**
  * Maps HTTP requests to ProductsService calls. The global pipe, guards and filter do validation,
  * auth and errors.
@@ -40,7 +44,7 @@ import { PaginatedProductsResponseDto, ProductResponseDto } from './products-res
 @ApiTags('products')
 @ApiBearerAuth('bearer')
 @ApiProblemResponses(401, 429)
-@Controller({ path: 'products', version: '1' })
+@Controller({ path: PRODUCTS_PATH, version: API_VERSION })
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
@@ -61,7 +65,7 @@ export class ProductsController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<ProductResponseDto> {
     const product = await this.productsService.create(body);
-    response.location(`/api/v1/products/${product.id}`);
+    response.location(`/${API_PREFIX}/v${API_VERSION}/${PRODUCTS_PATH}/${product.id}`);
     return ProductResponseDto.from(product);
   }
 

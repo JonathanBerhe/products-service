@@ -84,6 +84,8 @@ export class CreateProductDto {
 
 export const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_SORT_FIELD: ProductSortField = 'createdAt';
+const DEFAULT_SORT_ORDER: SortOrder = 'desc';
 /** A deep OFFSET page scans and discards every skipped row, so the page number has a limit. */
 export const MAX_PAGE = 10_000;
 
@@ -114,15 +116,15 @@ export class ListProductsQueryDto {
   @IsInt()
   limit: number = DEFAULT_PAGE_SIZE;
 
-  @ApiPropertyOptional({ enum: PRODUCT_SORT_FIELDS, default: 'createdAt' })
+  @ApiPropertyOptional({ enum: PRODUCT_SORT_FIELDS, default: DEFAULT_SORT_FIELD })
   @IsOptional()
   @IsIn(PRODUCT_SORT_FIELDS)
-  sortBy: ProductSortField = 'createdAt';
+  sortBy: ProductSortField = DEFAULT_SORT_FIELD;
 
-  @ApiPropertyOptional({ enum: SORT_ORDERS, default: 'desc' })
+  @ApiPropertyOptional({ enum: SORT_ORDERS, default: DEFAULT_SORT_ORDER })
   @IsOptional()
   @IsIn(SORT_ORDERS)
-  order: SortOrder = 'desc';
+  order: SortOrder = DEFAULT_SORT_ORDER;
 
   @ApiPropertyOptional({
     description: 'Return only the product with this exact productToken.',

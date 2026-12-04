@@ -189,6 +189,7 @@ Useful commands:
 
 | Command                    | What it does                                                                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run setup`            | Create `.env` and the development key pair. With `-- --new-keys`, replace the key pair.                                                                |
 | `npm test`                 | Unit tests (no Docker needed).                                                                                                                         |
 | `npm run test:integration` | Integration tests. Starts MySQL 8.4 with Testcontainers, so Docker must run.                                                                           |
 | `npm run test:cov`         | Unit and integration tests with merged coverage and thresholds.                                                                                        |
@@ -223,7 +224,6 @@ test/                      integration (test/integration), e2e (test/e2e) and lo
 scripts/                   setup, dev keys, dev tokens, standalone build
 docker/                    MySQL init script, Prometheus, Grafana
 docs/                      tutorial, architecture, operations, security, ADRs, OpenAPI
-http/                      request collection for the REST Client of VS Code or JetBrains
 ```
 
 ## Documentation

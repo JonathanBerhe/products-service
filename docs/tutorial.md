@@ -2,7 +2,7 @@
 
 This tutorial runs every operation of the products module against a local stack. Each response below is real output of the service. Only the ids and timestamps differ from run to run.
 
-You can send the same requests from Swagger UI at http://localhost:3000/docs, or from [http/products.http](../http/products.http) in VS Code (REST Client) or a JetBrains IDE.
+You can send the same requests from Swagger UI at http://localhost:3000/docs.
 
 ## 1. Start the stack
 

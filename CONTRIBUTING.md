@@ -32,8 +32,10 @@ If a change makes a significant design choice (a new dependency, a new pattern, 
 
 ## Tests
 
-- Unit tests (`*.unit.ts`, next to the code) for logic that needs no database. Mock the repository, not Sequelize.
-- Integration tests (`test/integration/*.integration.ts`) for anything that depends on MySQL, HTTP or the guards. They use the real `AppModule` or the real database code.
-- E2E tests (`test/e2e/*.e2e.ts`) for what only the running Docker image can show: files that the image needs at run time. After `npm run stack:up`, run them with `npm run test:e2e`.
-- The load test (`test/load/products.load.ts`, k6) for changes that can change performance: a query, an index, the pool or a middleware. After `npm run stack:up`, run `npm run test:load` and compare the k6 summary with the [baseline](docs/operations.md#measured-capacity).
+[ADR 0005](docs/adr/0005-testing.md) describes the test layers, their files and commands. To choose a layer:
+
+- Unit: logic that needs no database. Mock the repository interface, not Sequelize.
+- Integration: anything that depends on MySQL, HTTP or the guards.
+- E2E: only what the running Docker image can show, for example a file that the image needs at run time.
+- Load: a change that can change performance, for example a query, an index or the pool. Compare the k6 summary with the [baseline](docs/operations.md#measured-capacity).
 - A bug fix starts with a test that fails without the fix.

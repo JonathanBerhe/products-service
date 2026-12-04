@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Unit tests (`*.unit.ts` next to the code, no I/O) and integration tests (test/integration, MySQL
- * in Testcontainers). `npm run test:cov` merges their coverage. E2E: vitest.e2e.config.ts.
+ * Three projects: unit (`*.unit.ts` next to the code, no I/O), integration (test/integration, MySQL
+ * in Testcontainers) and e2e (test/e2e, a running instance such as the image of `npm run stack:up`).
+ * `npm run test:cov` merges the coverage of unit and integration. Each script selects its projects.
  */
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -47,6 +48,16 @@ export default defineConfig({
           // The files share one database, so they run one after the other.
           fileParallelism: false,
           hookTimeout: 180_000,
+          testTimeout: 30_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'e2e',
+          include: ['test/e2e/**/*.e2e.ts'],
+          fileParallelism: false,
+          hookTimeout: 30_000,
           testTimeout: 30_000,
         },
       },

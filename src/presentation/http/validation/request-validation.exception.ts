@@ -9,21 +9,10 @@ export class RequestValidationException extends BadRequestException {
   }
 }
 
-/** Appends a property to a field path: an array index as `[0]`, a name as `.name`. */
-function joinPath(parentPath: string, property: string): string {
-  const segment = /^\d+$/.test(property) ? `[${property}]` : property;
-  if (!parentPath || segment.startsWith('[')) return `${parentPath}${segment}`;
-  return `${parentPath}.${segment}`;
-}
-
-/** Flattens nested class-validator errors to `{ field: 'a.b[0].c', message }` entries. */
-export function flattenValidationErrors(errors: ValidationError[], parentPath = ''): FieldError[] {
-  return errors.flatMap((error) => {
-    const path = joinPath(parentPath, error.property);
-    const own = Object.values(error.constraints ?? {}).map((message) => ({ field: path, message }));
-    return [...own, ...flattenValidationErrors(error.children ?? [], path)];
-  });
-}
-
+// The DTOs have no nested objects, so every error is a top-level field.
 export const validationExceptionFactory = (errors: ValidationError[]): RequestValidationException =>
-  new RequestValidationException(flattenValidationErrors(errors));
+  new RequestValidationException(
+    errors.flatMap((error) =>
+      Object.values(error.constraints ?? {}).map((message) => ({ field: error.property, message })),
+    ),
+  );

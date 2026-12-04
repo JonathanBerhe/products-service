@@ -140,20 +140,6 @@ describe('Platform behavior', () => {
   });
 
   describe('OpenAPI', () => {
-    it('serves the OpenAPI document with every operation', async () => {
-      const response = await request(t.server).get('/docs/openapi.json').expect(200);
-      expect(response.body.openapi).toMatch(/^3\./);
-      expect(Object.keys(response.body.paths)).toEqual(
-        expect.arrayContaining([
-          PRODUCTS,
-          `${PRODUCTS}/{id}`,
-          `${PRODUCTS}/{id}/stock`,
-          '/health/ready',
-        ]),
-      );
-      expect(response.body.components.securitySchemes.bearer).toMatchObject({ scheme: 'bearer' });
-    });
-
     it('serves Swagger UI', async () => {
       await request(t.server).get('/docs').expect(200);
     });

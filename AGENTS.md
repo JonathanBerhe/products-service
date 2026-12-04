@@ -8,29 +8,20 @@ Guide for coding agents and new contributors. Read it before you change the code
 
 ## Commands
 
-| Task                                                | Command                                                                 |
-| --------------------------------------------------- | ----------------------------------------------------------------------- |
-| Install                                             | `npm ci`                                                                |
-| Local configuration and dev keys                    | `npm run setup`                                                         |
-| Full stack (MySQL, migrations, API)                 | `npm run stack:up`                                                      |
-| API with hot reload                                 | `docker compose up -d --wait mysql migrate`, then `npm run start:dev`   |
-| Unit tests                                          | `npm test`                                                              |
-| Integration tests (Docker must run)                 | `npm run test:integration`                                              |
-| E2E tests (after `npm run stack:up`)                | `npm run test:e2e`, then `npm run test:e2e:tracing`                     |
-| Load test with k6 (after `npm run stack:up`)        | `npm run test:load` (`LOAD_SCALE=2` doubles the arrival rates)          |
-| Unit and integration tests with coverage thresholds | `npm run test:cov`                                                      |
-| Lint, types, format                                 | `npm run lint`, `npm run typecheck`, `npm run format`                   |
-| After an API change                                 | `npm run openapi:generate`, then commit `docs/openapi.json`             |
-| After a dependency change                           | `npm run stack:up`, `npm run test:e2e`, then `npm run test:e2e:tracing` |
-| Access token for manual tests                       | `TOKEN=$(npm run -s dev:token)`                                         |
+The [README](README.md#development) lists every command. A change needs these:
 
-Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run test:cov`. CI runs the same commands.
+| When                                       | Command                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| Before you finish a change (CI runs these) | `npm run lint`, `npm run typecheck`, `npm run test:cov`                 |
+| After an API change                        | `npm run openapi:generate`, then commit `docs/openapi.json`             |
+| After a dependency or image change         | `npm run stack:up`, `npm run test:e2e`, then `npm run test:e2e:tracing` |
+| Access token for manual tests              | `TOKEN=$(npm run -s dev:token)`                                         |
 
 ## Rules of this code base
 
 - ES modules: relative imports end in `.js`. Use `import.meta.dirname`, not `__dirname`.
 - One Node version everywhere: `.nvmrc`, `NODE_VERSION` in the Dockerfile and the Node of the runtime image must match. If a Dependabot digest update changes the Node of the image, update the other two.
-- Tests use Vitest: `vi.fn()`, never `jest.fn()`. Three layers, named by file suffix: unit tests next to the code as `*.unit.ts`, integration tests in `test/integration/` as `*.integration.ts` (real MySQL in Testcontainers), and e2e tests in `test/e2e/` as `*.e2e.ts` (the running Docker image, with their own config `vitest.e2e.config.ts`). `npm test` and `npm run test:cov` never need a running stack. `nest g` creates no test files (`generateOptions.spec: false`): add the `*.unit.ts` file yourself.
+- Tests use Vitest: `vi.fn()`, never `jest.fn()`. Three layers, named by file suffix: unit tests next to the code as `*.unit.ts`, integration tests in `test/integration/` as `*.integration.ts` (real MySQL in Testcontainers), and e2e tests in `test/e2e/` as `*.e2e.ts` (the running Docker image, Vitest project `e2e`). `npm test` and `npm run test:cov` never need a running stack. `nest g` creates no test files (`generateOptions.spec: false`): add the `*.unit.ts` file yourself.
 - Never run the app with `tsx`: it emits no decorator metadata, so dependency injection breaks. `tsx` is only for `scripts/` and the database commands.
 - Layers (ADR 0001): `domain/` (models, repository interfaces, errors), `application/` (services with the business logic), `infrastructure/` (Sequelize, auth, logging, metrics, telemetry), `presentation/` (controllers, DTOs, HTTP pipeline). Put a new file in the folder of its feature inside its layer.
 - Imports go one way: `domain/` imports no other folder, `shared/` only `domain/`, `application/` only `domain/` and `shared/`, `infrastructure/` also `config/`, `presentation/` everything except `infrastructure/`. `*.module.ts` files can wire any layer. `src/architecture.unit.ts` fails on an import against this rule.
