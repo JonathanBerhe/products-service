@@ -11,22 +11,16 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --ignore-scripts --no-audit --no-fund
 
-# ---- 2. Compile TypeScript ----------------------------------------------------------------
+# ---- 2. Compile, then keep only what runs -------------------------------------------------
+# tsc compiles to dist/, then @vercel/nft traces every import from the entry points and copies
+# only the dependency files they reach into build/ (scripts/build-standalone.ts).
 FROM deps AS build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
-RUN npm run build
+COPY scripts/build-standalone.ts ./scripts/build-standalone.ts
+RUN npm run build:standalone
 
-# ---- 3. Production dependencies only ------------------------------------------------------
-FROM node:${NODE_VERSION}-trixie-slim AS prod-deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-# --omit=optional --omit=peer: optional peers such as the TypeScript compiler (wanted by
-# @nestjs/swagger, devOptional in the lockfile) stay out of the runtime image.
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev --omit=optional --omit=peer --ignore-scripts --no-audit --no-fund
-
-# ---- 4. Runtime: distroless, non-root, no shell, no package manager -----------------------
+# ---- 3. Runtime: distroless, non-root, no shell, no package manager -----------------------
 FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
 
 ARG APP_VERSION=1.0.0
@@ -40,11 +34,10 @@ ENV NODE_ENV=production \
     LOG_FORMAT=json
 
 WORKDIR /app
+# build/ holds package.json, dist/ (tsc output) and node_modules/ (only the traced files).
 # Files stay owned by root and read-only for the "nonroot" user that runs the process,
 # so a compromised process cannot change the application code.
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY --from=build /app/build ./
 
 USER nonroot
 EXPOSE 3000

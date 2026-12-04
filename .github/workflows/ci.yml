@@ -63,7 +63,7 @@ jobs:
           retention-days: 14
 
   container:
-    name: Image build, scan and smoke test
+    name: Image build, scan and test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: quality
@@ -90,16 +90,19 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-      - name: Smoke test the Compose stack
+      # The image keeps only the dependency files that @vercel/nft traced. The image tests cover
+      # what a missing file would break: lazy-loaded packages, Swagger UI assets, the OpenAPI document.
+      - name: Test the image in the Compose stack
         run: |
           npm ci
           npm run setup
           docker compose up -d --wait --no-build
-          TOKEN=$(npm run -s dev:token)
-          curl --fail-with-body -s http://localhost:3000/health/ready
-          curl --fail-with-body -s -X POST http://localhost:3000/api/v1/products \
-            -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-            -d '{"productToken":"CI-SMOKE-1","name":"Smoke test","price":"1.00","stock":1}'
+          npm run -s test:image
+          docker compose run --rm --no-deps migrate dist/database/cli/seed.js
+      # src/instrumentation.ts loads the most dynamic code of the image, and the step above runs
+      # with tracing off. Restart the API with tracing on and run the same checks again.
+      - name: Test the image with tracing on
+        run: npm run -s test:image:tracing
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color
