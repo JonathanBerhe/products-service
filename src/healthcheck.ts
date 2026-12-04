@@ -1,6 +1,6 @@
 /**
- * Container health probe. The distroless image has no shell, curl or wget, so the Docker
- * HEALTHCHECK runs this file with Node. It exits 0 when /health/live answers 200.
+ * Container health probe. The image has no curl, so the Docker HEALTHCHECK runs this file with
+ * Node. It exits 0 when /health/live answers 200.
  */
 const port = process.env.PORT ?? '3000';
 const TIMEOUT_MS = 2_000;

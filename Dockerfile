@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # Pinned versions. Dependabot (.github/dependabot.yml) proposes updates.
-ARG NODE_VERSION=24.23.0
+# Keep NODE_VERSION and .nvmrc equal to the Node version of the runtime image below.
+ARG NODE_VERSION=26.14.0
 
 # ---- 1. All dependencies, for the build ---------------------------------------------------
 FROM node:${NODE_VERSION}-trixie-slim AS deps
@@ -19,8 +20,10 @@ COPY src ./src
 COPY scripts/build-standalone.ts ./scripts/build-standalone.ts
 RUN npm run build:standalone
 
-# ---- 3. Runtime: distroless, non-root, no shell, no package manager -----------------------
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
+# ---- 3. Runtime: Chainguard Node on Wolfi, non-root, no package manager ------------------
+# Chainguard rebuilds this Wolfi image every day, so security fixes arrive sooner than in
+# distroless. The free plan has only the `latest` tag, so the digest pins the image.
+FROM cgr.dev/chainguard/node:latest@sha256:e928b3bf38b886c2e9db6e31e592372f26b29a15558c259dc57d94b8fce06d0b AS runtime
 
 ARG APP_VERSION=1.0.0
 LABEL org.opencontainers.image.title="products-service" \
@@ -33,16 +36,16 @@ ENV NODE_ENV=production \
     LOG_FORMAT=json
 
 WORKDIR /app
-# The files stay owned by root and read-only for the "nonroot" user that runs the process.
+# The files stay owned by root and read-only for UID 65532, the user that runs the process.
 # A compromised process cannot change the application code.
 COPY --from=build /app/build ./
 
-USER nonroot
+USER 65532:65532
 EXPOSE 3000
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
-  CMD ["/nodejs/bin/node", "dist/healthcheck.js"]
+  CMD ["/usr/bin/node", "dist/healthcheck.js"]
 
-ENTRYPOINT ["/nodejs/bin/node", "--enable-source-maps"]
+ENTRYPOINT ["/usr/bin/node", "--enable-source-maps"]
 # The OpenTelemetry bootstrap loads before the app. It does nothing when OTEL_SDK_DISABLED=true.
 CMD ["--import", "./dist/instrumentation.js", "dist/main.js"]

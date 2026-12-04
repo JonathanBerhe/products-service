@@ -4,7 +4,7 @@ An architecture decision record (ADR) describes one important decision: its cont
 
 | ADR                                     | Title                                                                 | Status   |
 | --------------------------------------- | --------------------------------------------------------------------- | -------- |
-| [0001](0001-code-structure.md)          | Code structure: NestJS 12, four layers, Sequelize behind interfaces   | Accepted |
+| [0001](0001-code-structure.md)          | Platform and code structure: Node.js 26, NestJS 12, four layers       | Accepted |
 | [0002](0002-data-and-stock-updates.md)  | Data: migrations, atomic stock updates, exact money and offset pages  | Accepted |
 | [0003](0003-api-errors-and-security.md) | API errors and security: Problem Details, JWT scopes and a rate limit | Accepted |
 | [0004](0004-observability.md)           | Observability: pino, Prometheus and OpenTelemetry                     | Accepted |

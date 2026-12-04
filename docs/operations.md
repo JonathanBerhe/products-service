@@ -4,19 +4,19 @@ This document is for the people who deploy and run the service: the container co
 
 ## Container contract
 
-| Item        | Value                                                                                                                                                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image       | Multi-stage build on `gcr.io/distroless/nodejs24-debian13:nonroot`. No shell, no package manager. About 200 MB unpacked and 60 MB compressed. The application files (dist and the traced dependencies) are 22 MB. |
-| Content     | `/app/package.json`, `/app/dist` (the tsc output) and `/app/node_modules` (only the files that `dist` loads, traced with `@vercel/nft` by [scripts/build-standalone.ts](../scripts/build-standalone.ts)).         |
-| User        | `nonroot` (UID 65532). The application files belong to root and are read-only for the process.                                                                                                                    |
-| Port        | `3000` (`PORT`).                                                                                                                                                                                                  |
-| Command     | `node --enable-source-maps --import ./dist/instrumentation.js dist/main.js`                                                                                                                                       |
-| Liveness    | `GET /health/live`. The image `HEALTHCHECK` runs `dist/healthcheck.js` against it.                                                                                                                                |
-| Readiness   | `GET /health/ready`, includes a database ping with a 1.5 s timeout.                                                                                                                                               |
-| Shutdown    | Handles `SIGTERM`. Give it at least `SHUTDOWN_GRACE_MS` plus 10 seconds (`stop_grace_period`).                                                                                                                    |
-| File system | Runs with a read-only root file system. Only `/tmp` needs to be writable.                                                                                                                                         |
-| Logs        | JSON on stdout.                                                                                                                                                                                                   |
-| Secrets     | The JWT public key through a file (`AUTH_JWT_PUBLIC_KEY_FILE`), or a JWKS URL.                                                                                                                                    |
+| Item        | Value                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Image       | Multi-stage build on `cgr.dev/chainguard/node` (Wolfi, Node.js 26), pinned by digest. No package manager, but a busybox shell and npm. About 290 MB unpacked and 70 MB compressed. The application files (dist and the traced dependencies) are 22 MB. |
+| Content     | `/app/package.json`, `/app/dist` (the tsc output) and `/app/node_modules` (only the files that `dist` loads, traced with `@vercel/nft` by [scripts/build-standalone.ts](../scripts/build-standalone.ts)).                                              |
+| User        | UID 65532 (`node` in the image). The application files belong to root and are read-only for the process.                                                                                                                                               |
+| Port        | `3000` (`PORT`).                                                                                                                                                                                                                                       |
+| Command     | `node --enable-source-maps --import ./dist/instrumentation.js dist/main.js`                                                                                                                                                                            |
+| Liveness    | `GET /health/live`. The image `HEALTHCHECK` runs `dist/healthcheck.js` against it.                                                                                                                                                                     |
+| Readiness   | `GET /health/ready`, includes a database ping with a 1.5 s timeout.                                                                                                                                                                                    |
+| Shutdown    | Handles `SIGTERM`. Give it at least `SHUTDOWN_GRACE_MS` plus 10 seconds (`stop_grace_period`).                                                                                                                                                         |
+| File system | Runs with a read-only root file system. Only `/tmp` needs to be writable.                                                                                                                                                                              |
+| Logs        | JSON on stdout.                                                                                                                                                                                                                                        |
+| Secrets     | The JWT public key through a file (`AUTH_JWT_PUBLIC_KEY_FILE`), or a JWKS URL.                                                                                                                                                                         |
 
 The image keeps only the dependency files that the tracer finds. If you change dependencies, run the e2e tests against the image before you merge. The last command restarts the API with tracing on, to load the OpenTelemetry bootstrap too:
 
@@ -71,7 +71,7 @@ The API is stateless. You can run as many containers as the database accepts, be
 
 `npm run test:load` sends a mix of reads, stock deltas on 10 hot products, and create, read and delete cycles. `LOAD_SCALE` multiplies the arrival rates. See [test/load/products.load.ts](../test/load/products.load.ts) and [ADR 0005](adr/0005-testing.md).
 
-These results come from one laptop (Apple M5 Pro, Docker Desktop with 18 CPUs). The API container had a limit of 1 CPU and `DB_POOL_MAX=10`. MySQL ran on the same machine, with tracing off. Use the numbers to compare runs, not to size production.
+These results come from one laptop (Apple M5 Pro, Docker Desktop with 18 CPUs), with Node.js 24.23.0 on the distroless image of that time. The API container had a limit of 1 CPU and `DB_POOL_MAX=10`. MySQL ran on the same machine, with tracing off. Use the numbers to compare runs, not to size production.
 
 | Run            | Peak target | Requests | Failed | p95    | p99     | Result                                   |
 | -------------- | ----------- | -------- | ------ | ------ | ------- | ---------------------------------------- |

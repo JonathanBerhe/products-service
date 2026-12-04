@@ -16,13 +16,13 @@ Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container
 - Health probes (liveness, readiness), graceful shutdown.
 - Rate limiting, security headers (Helmet), strict CORS, body size limit, least-privilege database users, TLS to MySQL.
 - Schema migrations with Umzug. The application never changes the schema at startup.
-- Distroless, non-root, read-only container image that keeps only the files the service loads: about 200 MB unpacked and 60 MB to download, of which 22 MB are application files.
+- Minimal Chainguard container image (Wolfi, Node.js 26), non-root and read-only, that keeps only the dependency files the service loads: about 290 MB unpacked and 70 MB to download, of which 22 MB are application files.
 - Three test layers: 116 unit tests, 54 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image. A unit test does not repeat what an integration test already proves.
 - A k6 load test with an open traffic model, and a measured local baseline: see [measured capacity](docs/operations.md#measured-capacity).
 
 ## Quick start
 
-You need Docker with Compose v2 and Node.js 24 (for the helper scripts).
+You need Docker with Compose v2 and Node.js 26 (for the helper scripts).
 
 1. Install the dependencies.
 

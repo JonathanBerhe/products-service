@@ -4,7 +4,7 @@ Guide for coding agents and new contributors. Read it before you change the code
 
 ## What this is
 
-`products-service`: a NestJS 12 REST API that manages the `products` table of the `ecommerce` MySQL database through Sequelize 6. ES modules, TypeScript 6, Node.js 24. See [README.md](README.md) for the overview and [docs/architecture.md](docs/architecture.md) for the design.
+`products-service`: a NestJS 12 REST API that manages the `products` table of the `ecommerce` MySQL database through Sequelize 6. ES modules, TypeScript 6, Node.js 26. See [README.md](README.md) for the overview and [docs/architecture.md](docs/architecture.md) for the design.
 
 ## Commands
 
@@ -29,6 +29,7 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 ## Rules of this code base
 
 - ES modules: relative imports end in `.js`. Use `import.meta.dirname`, not `__dirname`.
+- One Node version everywhere: `.nvmrc`, `NODE_VERSION` in the Dockerfile and the Node of the runtime image must match. If a Dependabot digest update changes the Node of the image, update the other two.
 - Tests use Vitest: `vi.fn()`, never `jest.fn()`. Three layers, named by file suffix: unit tests next to the code as `*.unit.ts`, integration tests in `test/integration/` as `*.integration.ts` (real MySQL in Testcontainers), and e2e tests in `test/e2e/` as `*.e2e.ts` (the running Docker image, with their own config `vitest.e2e.config.ts`). `npm test` and `npm run test:cov` never need a running stack. `nest g` creates no test files (`generateOptions.spec: false`): add the `*.unit.ts` file yourself.
 - Never run the app with `tsx`: it emits no decorator metadata, so dependency injection breaks. `tsx` is only for `scripts/` and the database commands.
 - Layers (ADR 0001): `domain/` (models, repository interfaces, errors), `application/` (services with the business logic), `infrastructure/` (Sequelize, auth, logging, metrics, telemetry), `presentation/` (controllers, DTOs, HTTP pipeline). Put a new file in the folder of its feature inside its layer.
