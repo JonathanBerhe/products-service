@@ -9,7 +9,7 @@ import { buildSequelizeOptions } from '../../src/database/sequelize-options.js';
 /** Same image as compose.yaml, so the tests run against the production database version. */
 const MYSQL_IMAGE = 'mysql:8.4.13';
 
-export interface E2eDatabase {
+export interface IntegrationDatabase {
   host: string;
   port: number;
   name: string;
@@ -19,12 +19,12 @@ export interface E2eDatabase {
 
 declare module 'vitest' {
   export interface ProvidedContext {
-    database: E2eDatabase;
+    database: IntegrationDatabase;
     jwtKeys: PemKeyPair;
   }
 }
 
-export function toDatabaseConfig(db: E2eDatabase): DatabaseConfig {
+export function toDatabaseConfig(db: IntegrationDatabase): DatabaseConfig {
   return {
     host: db.host,
     port: db.port,
@@ -40,15 +40,15 @@ export function toDatabaseConfig(db: E2eDatabase): DatabaseConfig {
   };
 }
 
-/** Starts MySQL once for the whole e2e run and applies the real migrations. */
+/** Starts MySQL once for the whole integration run and applies the real migrations. */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const container = await new MySqlContainer(MYSQL_IMAGE)
     .withDatabase('ecommerce')
     .withUsername('products')
-    .withUserPassword('products-e2e-password')
+    .withUserPassword('products-integration-password')
     .start();
 
-  const database: E2eDatabase = {
+  const database: IntegrationDatabase = {
     host: container.getHost(),
     port: container.getPort(),
     name: container.getDatabase(),

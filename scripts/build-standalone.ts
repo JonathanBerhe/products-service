@@ -12,7 +12,7 @@
  * import and require from the entry points and lists the files they reach.
  *
  * Inside the repository, Node also finds packages in the repository's node_modules, so a local
- * build/ cannot prove that the trace is complete. Only the image can: run `npm run test:image`.
+ * build/ cannot prove that the trace is complete. Only the image can: run `npm run test:e2e`.
  */
 import {
   cpSync,

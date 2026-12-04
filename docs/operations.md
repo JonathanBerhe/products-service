@@ -18,12 +18,12 @@ This document is for the people who deploy and run the service: the container co
 | Logs        | JSON on stdout.                                                                                                                                                                                                   |
 | Secrets     | The JWT public key through a file (`AUTH_JWT_PUBLIC_KEY_FILE`), or a JWKS URL.                                                                                                                                    |
 
-The image keeps only the dependency files that the tracer finds. If you change dependencies, run the image tests before you merge. The last command restarts the API with tracing on, to load the OpenTelemetry bootstrap too:
+The image keeps only the dependency files that the tracer finds. If you change dependencies, run the e2e tests against the image before you merge. The last command restarts the API with tracing on, to load the OpenTelemetry bootstrap too:
 
 ```bash
 npm run stack:up
-npm run test:image
-npm run test:image:tracing
+npm run test:e2e
+npm run test:e2e:tracing
 ```
 
 Build and run the image without Compose:

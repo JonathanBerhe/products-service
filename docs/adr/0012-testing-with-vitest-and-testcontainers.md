@@ -1,6 +1,6 @@
 # 0012. Vitest, and e2e tests against real MySQL with Testcontainers
 
-Date: 2026-12-04. Status: Accepted.
+Date: 2026-12-04. Status: Accepted. The test layer names are replaced by [ADR 0013](0013-test-layers-unit-integration-e2e.md).
 
 ## Context
 

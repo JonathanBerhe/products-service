@@ -16,5 +16,6 @@ An architecture decision record (ADR) describes one important decision: its cont
 | [0010](0010-offset-pagination.md)                      | Offset pagination with limits                                     | Accepted |
 | [0011](0011-observability-stack.md)                    | pino, Prometheus and OpenTelemetry for observability              | Accepted |
 | [0012](0012-testing-with-vitest-and-testcontainers.md) | Vitest, and e2e tests against real MySQL with Testcontainers      | Accepted |
+| [0013](0013-test-layers-unit-integration-e2e.md)       | Test layers: unit, integration and e2e                            | Accepted |
 
 To add a decision, copy the structure of an existing ADR, take the next number, and add a row above.

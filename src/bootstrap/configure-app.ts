@@ -28,7 +28,7 @@ export function configureRouting(app: INestApplication): void {
 }
 
 /**
- * HTTP platform setup shared by main.ts and the e2e tests, so tests run the same stack.
+ * HTTP platform setup shared by main.ts and the integration tests, so tests run the same stack.
  * Create the app with `{ bodyParser: false, bufferLogs: true }`: the JSON parser is added
  * here with an explicit size limit.
  */

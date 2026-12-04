@@ -3,7 +3,7 @@ import { JwtSigner, type Duration } from '@nestjs/authentication';
 import { inject } from 'vitest';
 import { generateRsaKeyPair } from '../../scripts/lib/dev-keys.js';
 
-export const TEST_ISSUER = 'https://issuer.e2e.test';
+export const TEST_ISSUER = 'https://issuer.integration.test';
 export const TEST_AUDIENCE = 'products-service';
 
 export interface TokenOptions {
@@ -27,7 +27,7 @@ export function signToken(options: TokenOptions = {}): string {
     ttl: options.ttl ?? '5m',
     ...(options.issuedAt === undefined ? {} : { now: () => options.issuedAt! }),
   });
-  const sub = options.sub === undefined ? 'e2e-user' : options.sub;
+  const sub = options.sub === undefined ? 'integration-user' : options.sub;
   return signer.sign({
     ...(sub === null ? {} : { sub }),
     ...(options.scope === undefined ? {} : { scope: options.scope }),

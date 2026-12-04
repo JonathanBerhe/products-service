@@ -83,7 +83,7 @@ SET stock = stock + :delta, updatedAt = :now
 WHERE id = :id AND stock >= -:delta;
 ```
 
-InnoDB locks the row, evaluates the condition and writes the new value as one operation. Two orders for the last unit cannot both succeed, and no update is lost. If the statement changes no row, the repository reads the row in the same transaction to tell "not found" from "not enough stock". The e2e suite runs 25 parallel orders against a stock of 10 and asserts exactly 10 successes and a final stock of 0. See [ADR 0005](adr/0005-atomic-stock-updates.md).
+InnoDB locks the row, evaluates the condition and writes the new value as one operation. Two orders for the last unit cannot both succeed, and no update is lost. If the statement changes no row, the repository reads the row in the same transaction to tell "not found" from "not enough stock". The integration suite runs 25 parallel orders against a stock of 10 and asserts exactly 10 successes and a final stock of 0. See [ADR 0005](adr/0005-atomic-stock-updates.md).
 
 ## Data model
 

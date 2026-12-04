@@ -17,7 +17,7 @@ Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container
 - Rate limiting, security headers (Helmet), strict CORS, body size limit, least-privilege database users, TLS to MySQL.
 - Schema migrations with Umzug. The application never changes the schema at startup.
 - Distroless, non-root, read-only container image that keeps only the files the service loads: about 200 MB unpacked and 60 MB to download, of which 22 MB are application files.
-- 214 tests: unit tests, and end-to-end tests against a real MySQL 8.4 in Testcontainers.
+- Three test layers: 149 unit tests, 65 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image.
 
 ## Quick start
 
@@ -182,20 +182,20 @@ npm run start:dev
 
 Useful commands:
 
-| Command                      | What it does                                                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm test`                   | Unit tests (no Docker needed).                                                                                                                         |
-| `npm run test:e2e`           | End-to-end tests. Starts MySQL 8.4 with Testcontainers, so Docker must run.                                                                            |
-| `npm run test:cov`           | Both suites with merged coverage and thresholds.                                                                                                       |
-| `npm run lint`               | oxlint with type-aware rules.                                                                                                                          |
-| `npm run typecheck`          | TypeScript, no output.                                                                                                                                 |
-| `npm run format`             | Prettier.                                                                                                                                              |
-| `npm run db:migrate`         | Apply pending migrations (`db:migrate:down`, `db:migrate:status`).                                                                                     |
-| `npm run db:seed`            | Insert demo products. Safe to run twice.                                                                                                               |
-| `npm run openapi:generate`   | Rewrite `docs/openapi.json`. If the file is out of date, CI fails.                                                                                     |
-| `npm run build:standalone`   | Build `build/` as the image build stage does: the tsc output and only the dependency files it loads. Only the image proves that the trace is complete. |
-| `npm run test:image`         | Test a running instance, for example the image started by `npm run stack:up`.                                                                          |
-| `npm run test:image:tracing` | Restart the API container with tracing on, then run the same image tests.                                                                              |
+| Command                    | What it does                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`                 | Unit tests (no Docker needed).                                                                                                                         |
+| `npm run test:integration` | Integration tests. Starts MySQL 8.4 with Testcontainers, so Docker must run.                                                                           |
+| `npm run test:cov`         | Unit and integration tests with merged coverage and thresholds.                                                                                        |
+| `npm run lint`             | oxlint with type-aware rules.                                                                                                                          |
+| `npm run typecheck`        | TypeScript, no output.                                                                                                                                 |
+| `npm run format`           | Prettier.                                                                                                                                              |
+| `npm run db:migrate`       | Apply pending migrations (`db:migrate:down`, `db:migrate:status`).                                                                                     |
+| `npm run db:seed`          | Insert demo products. Safe to run twice.                                                                                                               |
+| `npm run openapi:generate` | Rewrite `docs/openapi.json`. If the file is out of date, CI fails.                                                                                     |
+| `npm run build:standalone` | Build `build/` as the image build stage does: the tsc output and only the dependency files it loads. Only the image proves that the trace is complete. |
+| `npm run test:e2e`         | E2E tests against a running instance, for example the image started by `npm run stack:up`.                                                             |
+| `npm run test:e2e:tracing` | Restart the API container with tracing on, then run the same e2e tests.                                                                                |
 
 Git hooks (Husky) format and lint staged files, and commitlint enforces [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -206,7 +206,7 @@ src/
   main.ts                  creates the app and listens
   instrumentation.ts       OpenTelemetry bootstrap, loaded before the app
   app.module.ts            root module (the import order sets the guard order)
-  bootstrap/               HTTP setup shared by main.ts and the e2e tests
+  bootstrap/               HTTP setup shared by main.ts and the integration tests
   config/                  environment validation and the typed configuration tree
   common/                  errors, validation, pagination, money, tracing, request ids
   auth/                    JWT resource-server provider and scopes
@@ -215,7 +215,7 @@ src/
   health/  metrics/        probes and Prometheus endpoint
   logging/  security/      pino logger, rate limiting
   telemetry/               flushes traces at shutdown
-test/                      end-to-end tests and their setup (Testcontainers), image tests in test/image
+test/                      integration tests (test/integration), e2e tests (test/e2e), shared setup
 scripts/                   setup, dev keys, dev tokens, standalone build
 docker/                    MySQL init script, Prometheus, Grafana
 docs/                      tutorial, architecture, operations, security, ADRs, OpenAPI

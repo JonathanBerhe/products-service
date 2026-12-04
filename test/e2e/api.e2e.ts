@@ -1,12 +1,12 @@
 /**
  * Tests of a running instance, by default the Docker image started by `npm run stack:up`.
  * The image keeps only the dependency files that @vercel/nft traced, so these tests exercise what
- * a missing file would break and the e2e tests (which run the sources with the full node_modules)
+ * a missing file would break and the integration tests (which run the sources with the full node_modules)
  * cannot see: lazy-loaded packages, files read from disk, and the OpenAPI document.
  *
- *   npm run stack:up && npm run test:image
- *   npm run test:image:tracing                 the same tests with OpenTelemetry on
- *   IMAGE_TEST_BASE_URL=http://localhost:3000 npm run test:image
+ *   npm run stack:up && npm run test:e2e
+ *   npm run test:e2e:tracing                   the same tests with OpenTelemetry on
+ *   E2E_BASE_URL=http://localhost:3000 npm run test:e2e
  *
  * The tests of "product lifecycle" run in order and share one product. afterAll deletes it, also
  * when a test fails.
@@ -18,7 +18,7 @@ import { readDevPrivateKey } from '../../scripts/lib/dev-keys.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-const BASE_URL = (process.env.IMAGE_TEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const BASE_URL = (process.env.E2E_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 /** A request that takes longer than this fails the test instead of hanging it. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -27,7 +27,7 @@ const token = new JwtSigner({
   issuer: process.env.AUTH_JWT_ISSUER ?? 'https://auth.local.dev',
   audience: process.env.AUTH_JWT_AUDIENCE ?? 'products-service',
   ttl: '5m',
-}).sign({ sub: 'image-test', scope: 'products:read products:write' });
+}).sign({ sub: 'e2e-test', scope: 'products:read products:write' });
 
 interface Reply {
   status: number;
@@ -69,7 +69,7 @@ function withoutVersion(document: unknown): unknown {
   return { ...document, info };
 }
 
-describe(`Image test against ${BASE_URL}`, () => {
+describe(`E2E test against ${BASE_URL}`, () => {
   it('answers the liveness and readiness probes', async () => {
     const live = await call('GET', '/health/live', undefined, false);
     const ready = await call('GET', '/health/ready', undefined, false);
@@ -78,7 +78,7 @@ describe(`Image test against ${BASE_URL}`, () => {
   });
 
   describe('product lifecycle', () => {
-    const productToken = `IMAGE-TEST-${Date.now()}`;
+    const productToken = `E2E-${Date.now()}`;
     let created: Reply;
     let location = '';
     let deleted = false;
@@ -86,7 +86,7 @@ describe(`Image test against ${BASE_URL}`, () => {
     beforeAll(async () => {
       created = await call('POST', '/api/v1/products', {
         productToken,
-        name: 'Image test',
+        name: 'E2E test',
         price: 9.9,
         stock: 5,
       });

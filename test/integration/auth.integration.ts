@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp, type TestApp } from './utils/test-app.js';
+import { createTestApp, type TestApp } from '../utils/test-app.js';
 import {
   foreignToken,
   hs256TokenSignedWithPublicKey,
@@ -9,7 +9,7 @@ import {
   signToken,
   unsignedToken,
   writeOnlyToken,
-} from './utils/tokens.js';
+} from '../utils/tokens.js';
 
 const PRODUCTS = '/api/v1/products';
 

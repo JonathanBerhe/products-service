@@ -32,7 +32,7 @@ If a change makes a significant design choice (a new dependency, a new pattern, 
 
 ## Tests
 
-- Unit tests for logic that needs no database. Mock the repository, not Sequelize.
-- E2E tests for anything that depends on MySQL, HTTP or the guards. They use the real `AppModule`.
-- Image tests in `test/image/` for what only the Docker image can show: files that the image needs at run time. After `npm run stack:up`, run them with `npm run test:image`.
+- Unit tests (`*.unit.ts`, next to the code) for logic that needs no database. Mock the repository, not Sequelize.
+- Integration tests (`test/integration/*.integration.ts`) for anything that depends on MySQL, HTTP or the guards. They use the real `AppModule` or the real database code.
+- E2E tests (`test/e2e/*.e2e.ts`) for what only the running Docker image can show: files that the image needs at run time. After `npm run stack:up`, run them with `npm run test:e2e`.
 - A bug fix starts with a test that fails without the fix.

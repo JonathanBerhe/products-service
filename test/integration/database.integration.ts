@@ -1,9 +1,9 @@
 import { inject } from 'vitest';
 import { QueryTypes, Sequelize, UniqueConstraintError } from 'sequelize';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createMigrator } from '../src/database/migrator.js';
-import { buildSequelizeOptions } from '../src/database/sequelize-options.js';
-import { toDatabaseConfig } from './setup/mysql.global-setup.js';
+import { createMigrator } from '../../src/database/migrator.js';
+import { buildSequelizeOptions } from '../../src/database/sequelize-options.js';
+import { toDatabaseConfig } from '../setup/mysql.global-setup.js';
 
 const insert = (sequelize: Sequelize, values: { token: string; price: string; stock: number }) =>
   sequelize.query(

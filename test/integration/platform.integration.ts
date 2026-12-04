@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp, type TestApp } from './utils/test-app.js';
-import { readWriteToken } from './utils/tokens.js';
+import { createTestApp, type TestApp } from '../utils/test-app.js';
+import { readWriteToken } from '../utils/tokens.js';
 
 const PRODUCTS = '/api/v1/products';
 

@@ -8,26 +8,27 @@ Guide for coding agents and new contributors. Read it before you change the code
 
 ## Commands
 
-| Task                                | Command                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------- |
-| Install                             | `npm ci`                                                                    |
-| Local configuration and dev keys    | `npm run setup`                                                             |
-| Full stack (MySQL, migrations, API) | `npm run stack:up`                                                          |
-| API with hot reload                 | `docker compose up -d --wait mysql migrate`, then `npm run start:dev`       |
-| Unit tests                          | `npm test`                                                                  |
-| E2E tests (Docker must run)         | `npm run test:e2e`                                                          |
-| All tests with coverage thresholds  | `npm run test:cov`                                                          |
-| Lint, types, format                 | `npm run lint`, `npm run typecheck`, `npm run format`                       |
-| After an API change                 | `npm run openapi:generate`, then commit `docs/openapi.json`                 |
-| After a dependency change           | `npm run stack:up`, `npm run test:image`, then `npm run test:image:tracing` |
-| Access token for manual tests       | `TOKEN=$(npm run -s dev:token)`                                             |
+| Task                                                | Command                                                                 |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Install                                             | `npm ci`                                                                |
+| Local configuration and dev keys                    | `npm run setup`                                                         |
+| Full stack (MySQL, migrations, API)                 | `npm run stack:up`                                                      |
+| API with hot reload                                 | `docker compose up -d --wait mysql migrate`, then `npm run start:dev`   |
+| Unit tests                                          | `npm test`                                                              |
+| Integration tests (Docker must run)                 | `npm run test:integration`                                              |
+| E2E tests (after `npm run stack:up`)                | `npm run test:e2e`, then `npm run test:e2e:tracing`                     |
+| Unit and integration tests with coverage thresholds | `npm run test:cov`                                                      |
+| Lint, types, format                                 | `npm run lint`, `npm run typecheck`, `npm run format`                   |
+| After an API change                                 | `npm run openapi:generate`, then commit `docs/openapi.json`             |
+| After a dependency change                           | `npm run stack:up`, `npm run test:e2e`, then `npm run test:e2e:tracing` |
+| Access token for manual tests                       | `TOKEN=$(npm run -s dev:token)`                                         |
 
 Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run test:cov`. CI runs the same commands.
 
 ## Rules of this code base
 
 - ES modules: relative imports end in `.js`. Use `import.meta.dirname`, not `__dirname`.
-- Tests use Vitest: `vi.fn()`, never `jest.fn()`. Unit tests sit next to the code as `*.spec.ts`. E2E tests are in `test/` as `*.e2e-spec.ts`. Tests of the running Docker image are in `test/image/` as `*.image-spec.ts`, with their own config (`vitest.image.config.ts`), so `npm test` and `npm run test:cov` never need a running stack.
+- Tests use Vitest: `vi.fn()`, never `jest.fn()`. Three layers, named by file suffix: unit tests next to the code as `*.unit.ts`, integration tests in `test/integration/` as `*.integration.ts` (real MySQL in Testcontainers), and e2e tests in `test/e2e/` as `*.e2e.ts` (the running Docker image, with their own config `vitest.e2e.config.ts`). `npm test` and `npm run test:cov` never need a running stack. `nest g` creates no test files (`generateOptions.spec: false`): add the `*.unit.ts` file yourself.
 - Never run the app with `tsx`: it emits no decorator metadata, so dependency injection breaks. `tsx` is only for `scripts/` and the database commands.
 - Only `ProductsRepository` touches the Sequelize model. Services and controllers work with plain `ProductRecord` objects.
 - Expected business failures extend `DomainError` (`src/common/errors/domain.error.ts`) with a stable `code` and a `kind`. Never throw `HttpException` from the domain layer. `ProblemDetailsFilter` maps errors to HTTP.
@@ -37,7 +38,7 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 - Money stays a decimal string end to end. Never convert a price to a JavaScript number.
 - Configuration: add a variable to `src/config/env.validation.ts` (with its type and default), map it in `configuration.ts`, and document it in the README table and `.env.example`.
 - Every route needs `@Can(ProductPolicy, ...)` or `@Public()`. The authorization guard denies the others.
-- The image keeps only the dependency files that `@vercel/nft` traces from `dist/` (`scripts/build-standalone.ts`). If a dependency loads a module by a computed name, or reads its own files from disk, add it to `TRACE_ALSO` or `COPY_WHOLE` there, and run `npm run test:image` and `npm run test:image:tracing`. A local `build/` cannot prove the trace: inside the repository, Node also finds the packages that the trace left out.
+- The image keeps only the dependency files that `@vercel/nft` traces from `dist/` (`scripts/build-standalone.ts`). If a dependency loads a module by a computed name, or reads its own files from disk, add it to `TRACE_ALSO` or `COPY_WHOLE` there, and run `npm run test:e2e` and `npm run test:e2e:tracing`. A local `build/` cannot prove the trace: inside the repository, Node also finds the packages that the trace left out.
 - New service or repository methods get `@Traced()`.
 - No secrets in code, tests or logs. The dev key pair lives in `.dev/` and is ignored by git.
 
@@ -55,7 +56,8 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 | `src/common/`                    | Problem Details filter, validation pipe, pagination, money, `@Traced()`, request ids. |
 | `src/config/`                    | Environment validation and the typed configuration.                                   |
 | `src/database/`                  | Sequelize module, migrations, migrate and seed commands, pool metrics.                |
-| `src/bootstrap/configure-app.ts` | HTTP setup shared by `main.ts` and the e2e tests.                                     |
+| `src/bootstrap/configure-app.ts` | HTTP setup shared by `main.ts` and the integration tests.                             |
 | `test/setup/`                    | Testcontainers MySQL and the test environment.                                        |
-| `test/image/`                    | Tests against the running Docker image (`npm run test:image`).                        |
+| `test/integration/`              | Integration tests against MySQL in Testcontainers (`npm run test:integration`).       |
+| `test/e2e/`                      | E2E tests against the running Docker image (`npm run test:e2e`).                      |
 | `docs/adr/`                      | Architecture decisions. Add one for each significant choice.                          |

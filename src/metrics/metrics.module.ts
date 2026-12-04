@@ -6,7 +6,7 @@ import { METRICS_REGISTRY } from './metrics.constants.js';
 
 function createRegistry(): Registry {
   // One registry per application instance (not the prom-client global one), so several
-  // instances in one process, as in the e2e tests, never clash.
+  // instances in one process, as in the integration tests, never clash.
   const registry = new Registry();
   registry.setDefaultLabels({ service: APP_INFO.name });
   collectDefaultMetrics({ register: registry });
