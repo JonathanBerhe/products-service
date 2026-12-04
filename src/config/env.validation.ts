@@ -1,4 +1,4 @@
-// class-transformer reads decorator metadata. The CLI commands run without Nest, which loads it.
+// class-transformer needs decorator metadata. The CLI commands run without Nest, so load it here.
 import 'reflect-metadata';
 import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
@@ -42,7 +42,7 @@ const toBoolean = ({ value }: { value: unknown }): unknown => {
 const emptyToUndefined = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
-/** Variables the database commands (migrate, seed) need. The API needs them too. */
+/** Variables of the database commands (migrate, seed). The API uses them too. */
 export class DatabaseEnvironmentVariables {
   @IsEnum(NodeEnv)
   NODE_ENV: NodeEnv = NodeEnv.Development;
@@ -112,8 +112,8 @@ export class DatabaseEnvironmentVariables {
   DB_LOG_QUERIES = false;
 
   /**
-   * TLS to MySQL. "required" encrypts without checking the server certificate (local stacks with
-   * self-signed certificates). "verify" also checks it against DB_SSL_CA_FILE: use it in production.
+   * TLS to MySQL. "required" encrypts but accepts any server certificate (local stacks).
+   * "verify" also validates the certificate against DB_SSL_CA_FILE. Use "verify" in production.
    */
   @IsIn(DB_SSL_MODES)
   DB_SSL_MODE: DbSslMode = 'required';
@@ -124,10 +124,7 @@ export class DatabaseEnvironmentVariables {
   DB_SSL_CA_FILE?: string;
 }
 
-/**
- * Every environment variable the service reads, with its type, its limits and its default.
- * The application refuses to start when one of them is wrong (fail fast).
- */
+/** Every variable that the API reads. If one is invalid, the application does not start. */
 export class EnvironmentVariables extends DatabaseEnvironmentVariables {
   @Type(() => Number)
   @IsInt()
@@ -169,7 +166,7 @@ export class EnvironmentVariables extends DatabaseEnvironmentVariables {
   @IsPositive()
   RATE_LIMIT_MAX = 300;
 
-  /** How long the service keeps serving after SIGTERM while the readiness probe reports "shutting down". */
+  /** Time to keep serving after SIGTERM, while the readiness probe reports "shutting down". */
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -183,7 +180,7 @@ export class EnvironmentVariables extends DatabaseEnvironmentVariables {
   @MinLength(1)
   AUTH_JWT_AUDIENCE: string;
 
-  /** PEM text of the issuer's public key. One of the three key sources is required. */
+  /** PEM text of the issuer's public key. Set exactly one of the three key sources. */
   @Transform(emptyToUndefined)
   @IsOptional()
   @IsString()
@@ -216,14 +213,14 @@ export class EnvironmentValidationError extends Error {
   }
 }
 
-const describe = (errors: ValidationError[]): string[] =>
-  errors.flatMap((error) => Object.values(error.constraints ?? {}).map((message) => message));
+const constraintMessages = (errors: ValidationError[]): string[] =>
+  errors.flatMap((error) => Object.values(error.constraints ?? {}));
 
 function validateWith<T extends object>(schema: new () => T, raw: Record<string, unknown>): T {
   const env = plainToInstance(schema, raw, { exposeDefaultValues: true });
   const errors = validateSync(env, { skipMissingProperties: false });
   if (errors.length > 0) {
-    throw new EnvironmentValidationError(describe(errors));
+    throw new EnvironmentValidationError(constraintMessages(errors));
   }
   return env;
 }

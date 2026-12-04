@@ -1,19 +1,13 @@
 /**
- * Load test of the products API with k6 (https://k6.io). k6 runs in its own container in the
- * Compose network and sends an open-model mix of traffic, so a slow API cannot slow the load down:
+ * k6 load test (https://k6.io). k6 runs in its own Compose container and sends requests at fixed
+ * arrival rates, so a slow API cannot slow the load down. Baseline: docs/operations.md.
  *
- * - browse:  reads (list pages and get by id), ramping up to 240 requests per second
- * - orders:  stock deltas of -1 on 10 hot products, ramping up to 60 per second (row lock contention)
+ * - browse:  list pages and get by id, up to 240 requests per second
+ * - orders:  stock deltas of -1 on 10 hot products, up to 60 per second (row lock contention)
  * - catalog: create, read and delete a product, 5 times per second
  *
  *   npm run stack:up && npm run test:load
  *   LOAD_SCALE=2 npm run test:load                  twice the arrival rates
- *
- * The thresholds fail the run when the API degrades: p95 latency above 500 ms, more than 1% of
- * failed requests, or iterations that k6 had to drop because the API was too slow.
- *
- * Local results show relative behavior (where the bottleneck is, how the pool behaves), not
- * production capacity: the API container has 1 CPU and MySQL runs on the same machine.
  */
 import { check, fail } from 'k6';
 import http from 'k6/http';
@@ -26,11 +20,13 @@ const PRODUCTS = `${BASE_URL}/api/v1/products`;
 
 const HOT_PRODUCTS = 10;
 const CATALOG_PRODUCTS = 200;
+/** Requests per http.batch() call in setup and teardown. */
+const BATCH_SIZE = 50;
 const SORT_FIELDS = ['createdAt', 'name', 'price'];
 
 const rate = (perSecond: number): number => Math.max(1, Math.round(perSecond * SCALE));
-// k6 drops the iteration that makes it start a new VU during the run. Enough preallocated VUs
-// absorb short latency spikes, so `dropped_iterations` counts only a real slowdown of the API.
+// k6 drops an iteration when it must start a new VU during the run. Enough preallocated VUs
+// absorb short latency spikes, so `dropped_iterations` counts only real slowdowns of the API.
 const vus = (count: number, max: number): number => Math.min(max, Math.ceil(count * SCALE));
 
 const params = (name: string) => ({
@@ -100,8 +96,8 @@ interface Data {
 
 function createProducts(prefix: string, count: number, stock: number): number[] {
   const ids: number[] = [];
-  for (let start = 0; start < count; start += 50) {
-    const requests = Array.from({ length: Math.min(50, count - start) }, (_, offset) => {
+  for (let start = 0; start < count; start += BATCH_SIZE) {
+    const requests = Array.from({ length: Math.min(BATCH_SIZE, count - start) }, (_, offset) => {
       const n = start + offset;
       return {
         method: 'POST',
@@ -125,9 +121,9 @@ function createProducts(prefix: string, count: number, stock: number): number[] 
 }
 
 function deleteProducts(ids: number[]): void {
-  for (let start = 0; start < ids.length; start += 50) {
+  for (let start = 0; start < ids.length; start += BATCH_SIZE) {
     http.batch(
-      ids.slice(start, start + 50).map((id) => ({
+      ids.slice(start, start + BATCH_SIZE).map((id) => ({
         method: 'DELETE',
         url: `${PRODUCTS}/${id}`,
         params: params('DELETE /api/v1/products/:id'),
@@ -136,7 +132,7 @@ function deleteProducts(ids: number[]): void {
   }
 }
 
-/** Creates the products the scenarios use. Runs once, before the load starts. */
+/** Creates the products that the scenarios use. k6 runs it once, before the load starts. */
 export function setup(): Data {
   const runId = Date.now().toString(36);
   return {

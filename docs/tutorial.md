@@ -332,11 +332,11 @@ The [error catalog](errors.md) lists every code.
 
 ## 9. Use the module in another Nest application
 
-`ProductsModule` exports `ProductsService`, so other modules of the same application can use it through dependency injection:
+`ProductsApplicationModule` exports `ProductsService`, so other modules of the same application can use it through dependency injection:
 
 ```typescript
 import { Injectable, Module } from '@nestjs/common';
-import { ProductsModule } from '../products/products.module.js';
+import { ProductsApplicationModule } from '../products/products-application.module.js';
 import { ProductsService } from '../products/products.service.js';
 
 @Injectable()
@@ -350,13 +350,13 @@ export class OrdersService {
 }
 
 @Module({
-  imports: [ProductsModule],
+  imports: [ProductsApplicationModule],
   providers: [OrdersService],
 })
 export class OrdersModule {}
 ```
 
-The module needs the database module (`SequelizeModule.forRoot`) and the metrics module of the root module, as in [src/app.module.ts](../src/app.module.ts).
+The example file sits in `src/application/orders/`. The module needs the database connection and the metrics registry of `CoreModule`, as in [src/app.module.ts](../src/app.module.ts).
 
 ## 10. Clean up
 

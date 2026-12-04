@@ -1,13 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Two of the three test layers (the third, e2e against the running image, has its own config):
- * - unit:        fast, no I/O, next to the code as `*.unit.ts`
- * - integration: the real AppModule or database code against MySQL 8.4 started by
- *                Testcontainers (needs Docker), in test/integration as `*.integration.ts`
- *
- * `npm run test:cov` runs both and merges their coverage, so the thresholds measure what the
- * whole suite proves, without mock-heavy unit tests for code that only makes sense against MySQL.
+ * Unit tests (`*.unit.ts` next to the code, no I/O) and integration tests (test/integration, MySQL
+ * in Testcontainers). `npm run test:cov` merges their coverage. E2E: vitest.e2e.config.ts.
  */
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -21,9 +16,9 @@ export default defineConfig({
         'src/main.ts',
         'src/instrumentation.ts',
         'src/healthcheck.ts',
-        'src/database/cli/**',
-        'src/database/migrations/index.ts',
-        'src/openapi/generate-openapi.ts',
+        'src/infrastructure/db/cli/**',
+        'src/infrastructure/db/migrations/index.ts',
+        'src/presentation/http/openapi/generate-openapi.ts',
       ],
       reporter: ['text-summary', 'html', 'lcov'],
       thresholds: {

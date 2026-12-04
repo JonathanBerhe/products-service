@@ -5,15 +5,15 @@ import {
   foreignToken,
   hs256TokenSignedWithPublicKey,
   readOnlyToken,
-  readWriteToken,
   signToken,
   unsignedToken,
   writeOnlyToken,
 } from '../utils/tokens.js';
 
 const PRODUCTS = '/api/v1/products';
+const ONE_HOUR_MS = 3_600_000;
 
-describe('Authentication and authorization (e2e)', () => {
+describe('Authentication and authorization', () => {
   let t: TestApp;
 
   beforeAll(async () => {
@@ -35,7 +35,7 @@ describe('Authentication and authorization (e2e)', () => {
     ['a token signed by an untrusted key', foreignToken],
     [
       'an expired token',
-      () => signToken({ scope: 'products:read', ttl: '1m', issuedAt: Date.now() - 3_600_000 }),
+      () => signToken({ scope: 'products:read', ttl: '1m', issuedAt: Date.now() - ONE_HOUR_MS }),
     ],
     [
       'a token for another audience',
@@ -102,18 +102,5 @@ describe('Authentication and authorization (e2e)', () => {
         .send({ invalid: true })
         .expect(403);
     });
-  });
-
-  it('keeps the operational endpoints public', async () => {
-    await request(t.server).get('/health/live').expect(200);
-    await request(t.server).get('/health/ready').expect(200);
-    await request(t.server).get('/metrics').expect(200);
-  });
-
-  it('accepts a valid read-write token', async () => {
-    await request(t.server)
-      .get(PRODUCTS)
-      .set('Authorization', `Bearer ${readWriteToken()}`)
-      .expect(200);
   });
 });

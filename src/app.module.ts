@@ -1,36 +1,31 @@
 import { Module } from '@nestjs/common';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
-import { AuthModule } from './auth/auth.module.js';
-import { CommonModule } from './common/common.module.js';
-import { AppConfigModule } from './config/config.module.js';
-import { DatabaseModule } from './database/database.module.js';
-import { HealthModule } from './health/health.module.js';
-import { LoggingModule } from './logging/logging.module.js';
-import { MetricsModule } from './metrics/metrics.module.js';
-import { ProductsModule } from './products/products.module.js';
-import { ThrottlingModule } from './security/throttling.module.js';
-import { TelemetryModule } from './telemetry/telemetry.module.js';
+import { CoreModule } from './core.module.js';
+import { AuthModule } from './infrastructure/auth/auth.module.js';
+import { RequestHandlingModule } from './presentation/http/request-handling.module.js';
+import { ThrottlingModule } from './presentation/http/throttling.module.js';
+import { HealthRestModule } from './presentation/rest/health/health-rest.module.js';
+import { MetricsRestModule } from './presentation/rest/metrics/metrics-rest.module.js';
+import { ProductsRestModule } from './presentation/rest/products/products-rest.module.js';
 
 /**
- * Root module. The import order is the order of the global guards:
- * rate limit, then authentication (who are you?), then authorization (may you do this?).
+ * Root module. The import order sets the order of the global guards: rate limit, then
+ * authentication, then authorization.
  */
 @Module({
   imports: [
-    AppConfigModule,
-    LoggingModule,
-    MetricsModule,
-    TelemetryModule,
-    CommonModule,
+    CoreModule,
+    RequestHandlingModule,
     ThrottlingModule,
-    // This service only verifies tokens (resource server): no sessions, so nothing to store.
+    // This service only validates tokens (resource server). It has no sessions to store.
     AuthenticationModule.forRoot({}),
     AuthorizationModule.forRoot(),
     AuthModule,
-    DatabaseModule,
-    HealthModule,
-    ProductsModule,
+    // Route order of the OpenAPI document: /metrics, /health, then the API.
+    MetricsRestModule,
+    HealthRestModule,
+    ProductsRestModule,
   ],
 })
 export class AppModule {}

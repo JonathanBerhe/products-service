@@ -20,7 +20,10 @@ export function generateRsaKeyPair(): PemKeyPair {
   });
 }
 
-/** Creates the local development key pair, unless it exists. Returns true when it created one. */
+/**
+ * Creates the local development key pair if it is missing, or always with `force`.
+ * Returns true when it created one.
+ */
 export function ensureDevKeyPair(force = false): boolean {
   if (!force && existsSync(DEV_PRIVATE_KEY) && existsSync(DEV_PUBLIC_KEY)) {
     return false;
@@ -30,6 +33,7 @@ export function ensureDevKeyPair(force = false): boolean {
   writeFileSync(DEV_PRIVATE_KEY, privateKey, { mode: 0o600 });
   // The public key is mounted into the API container, which runs as a non-root user.
   writeFileSync(DEV_PUBLIC_KEY, publicKey, { mode: 0o644 });
+  // writeFileSync applies `mode` only to a new file, so a replaced private key needs chmod.
   chmodSync(DEV_PRIVATE_KEY, 0o600);
   return true;
 }

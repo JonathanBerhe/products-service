@@ -1,11 +1,14 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { loadConfiguration, loadDatabaseConfiguration } from './configuration.js';
 import { EnvironmentValidationError, NodeEnv } from './env.validation.js';
 
 const PEM = '-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n';
+
+const tempDir = mkdtempSync(join(tmpdir(), 'cfg-'));
+afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
 
 const baseEnv = (overrides: Record<string, string | undefined> = {}) => ({
   DB_USER: 'app',
@@ -79,7 +82,7 @@ describe('loadConfiguration', () => {
   });
 
   it('reads the public key from a file', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'cfg-')), 'key.pem');
+    const file = join(tempDir, 'key.pem');
     writeFileSync(file, PEM);
     const config = loadConfiguration(
       baseEnv({ AUTH_JWT_PUBLIC_KEY: undefined, AUTH_JWT_PUBLIC_KEY_FILE: file }),
@@ -125,7 +128,7 @@ describe('loadConfiguration', () => {
   });
 
   it('loads the CA certificate for DB_SSL_MODE=verify', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'cfg-')), 'ca.pem');
+    const file = join(tempDir, 'ca.pem');
     writeFileSync(file, 'CA');
     const config = loadConfiguration(baseEnv({ DB_SSL_MODE: 'verify', DB_SSL_CA_FILE: file }));
     expect(config.database.ssl).toEqual({ mode: 'verify', ca: 'CA' });

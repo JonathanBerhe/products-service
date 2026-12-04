@@ -40,7 +40,7 @@ docker run --rm -p 3000:3000 --read-only --tmpfs /tmp --cap-drop ALL \
 2. Run the migrations with the migration user, and wait for exit code 0:
 
    ```bash
-   docker run --rm --env-file migrate.env products-service:<tag> dist/database/cli/migrate.js up
+   docker run --rm --env-file migrate.env products-service:<tag> dist/infrastructure/db/cli/migrate.js up
    ```
 
 3. Roll out the new API containers one at a time. Wait until `/health/ready` answers 200 before you stop an old container.
@@ -48,12 +48,12 @@ docker run --rm -p 3000:3000 --read-only --tmpfs /tmp --cap-drop ALL \
 
 Migrations must stay compatible with the previous version of the API, because old and new containers run side by side during a rollout. To rename or remove a column, use the expand and contract pattern: add the new column, deploy, migrate the data, deploy, then remove the old column in a later release.
 
-Never edit or reorder a migration that already ran in an environment. Add a new one at the end of [src/database/migrations/index.ts](../src/database/migrations/index.ts).
+Never edit or reorder a migration that already ran in an environment. Add a new one at the end of [src/infrastructure/db/migrations/index.ts](../src/infrastructure/db/migrations/index.ts).
 
 To revert the last migration:
 
 ```bash
-docker run --rm --env-file migrate.env products-service:<tag> dist/database/cli/migrate.js down
+docker run --rm --env-file migrate.env products-service:<tag> dist/infrastructure/db/cli/migrate.js down
 ```
 
 ## Scale

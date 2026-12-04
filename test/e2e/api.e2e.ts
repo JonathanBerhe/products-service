@@ -1,15 +1,12 @@
 /**
- * Tests of a running instance, by default the Docker image started by `npm run stack:up`.
- * The image keeps only the dependency files that @vercel/nft traced, so these tests exercise what
- * a missing file would break and the integration tests (which run the sources with the full node_modules)
- * cannot see: lazy-loaded packages, files read from disk, and the OpenAPI document.
+ * Tests of a running instance, by default the image of `npm run stack:up`. The image keeps only
+ * the files that @vercel/nft traced, so only these tests catch a missing file.
  *
  *   npm run stack:up && npm run test:e2e
  *   npm run test:e2e:tracing                   the same tests with OpenTelemetry on
  *   E2E_BASE_URL=http://localhost:3000 npm run test:e2e
  *
- * The tests of "product lifecycle" run in order and share one product. afterAll deletes it, also
- * when a test fails.
+ * The "product lifecycle" tests run in order and share one product.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { JwtSigner } from '@nestjs/authentication';
@@ -56,12 +53,14 @@ async function call(method: string, path: string, body?: unknown, auth = true): 
   return { status: response.status, headers: response.headers, body: parsed, text };
 }
 
+const getWithoutToken = (path: string): Promise<Reply> => call('GET', path, undefined, false);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 /**
- * The document without info.version: the image takes the version from APP_VERSION (CI sets the
- * commit SHA), while docs/openapi.json is generated from package.json.
+ * Removes info.version. The image takes it from APP_VERSION (the commit SHA in CI), but
+ * docs/openapi.json takes it from package.json.
  */
 function withoutVersion(document: unknown): unknown {
   if (!isObject(document) || !isObject(document.info)) return document;
@@ -71,8 +70,8 @@ function withoutVersion(document: unknown): unknown {
 
 describe(`E2E test against ${BASE_URL}`, () => {
   it('answers the liveness and readiness probes', async () => {
-    const live = await call('GET', '/health/live', undefined, false);
-    const ready = await call('GET', '/health/ready', undefined, false);
+    const live = await getWithoutToken('/health/live');
+    const ready = await getWithoutToken('/health/ready');
     expect(live.status).toBe(200);
     expect(ready.status).toBe(200);
   });
@@ -94,7 +93,7 @@ describe(`E2E test against ${BASE_URL}`, () => {
     });
 
     afterAll(async () => {
-      // Clean up even when a test failed, for example because the API crashed.
+      // Delete the product also when a test failed, for example because the API crashed.
       if (location && !deleted) {
         await call('DELETE', location).catch(() => undefined);
       }
@@ -126,8 +125,8 @@ describe(`E2E test against ${BASE_URL}`, () => {
     });
 
     it('counts the requests, the product and the refused change in the metrics', async () => {
-      // Anchored on sample lines, so the # HELP and # TYPE lines alone cannot match.
-      const { text } = await call('GET', '/metrics', undefined, false);
+      // Anchored to sample lines, so a # HELP or # TYPE line alone cannot match.
+      const { text } = await getWithoutToken('/metrics');
       expect(text).toMatch(
         /^http_server_request_duration_seconds_count\{[^}]*route="\/api\/v1\/products"[^}]*\} [1-9]\d*$/m,
       );
@@ -156,18 +155,18 @@ describe(`E2E test against ${BASE_URL}`, () => {
   });
 
   it('rejects a request without a token with 401 MISSING_CREDENTIALS', async () => {
-    const anonymous = await call('GET', '/api/v1/products', undefined, false);
+    const anonymous = await getWithoutToken('/api/v1/products');
     expect(anonymous.status).toBe(401);
     expect(anonymous.body).toMatchObject({ code: 'MISSING_CREDENTIALS' });
   });
 
   it('serves Swagger UI and its assets', async () => {
-    expect((await call('GET', '/docs', undefined, false)).status).toBe(200);
-    expect((await call('GET', '/docs/swagger-ui-bundle.js', undefined, false)).status).toBe(200);
+    expect((await getWithoutToken('/docs')).status).toBe(200);
+    expect((await getWithoutToken('/docs/swagger-ui-bundle.js')).status).toBe(200);
   });
 
   it('serves the OpenAPI document of docs/openapi.json (info.version aside)', async () => {
-    const served = await call('GET', '/docs/openapi.json', undefined, false);
+    const served = await getWithoutToken('/docs/openapi.json');
     const committed: unknown = JSON.parse(readFileSync('docs/openapi.json', 'utf8'));
     expect(withoutVersion(served.body)).toEqual(withoutVersion(committed));
   });

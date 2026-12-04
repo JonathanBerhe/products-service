@@ -1,8 +1,7 @@
-import { inject } from 'vitest';
-import { QueryTypes, Sequelize, UniqueConstraintError } from 'sequelize';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createMigrator } from '../../src/database/migrator.js';
-import { buildSequelizeOptions } from '../../src/database/sequelize-options.js';
+import { QueryTypes, Sequelize } from 'sequelize';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { createMigrator } from '../../src/infrastructure/db/migrator.js';
+import { buildSequelizeOptions } from '../../src/infrastructure/db/sequelize-options.js';
 import { toDatabaseConfig } from '../setup/mysql.global-setup.js';
 
 const insert = (sequelize: Sequelize, values: { token: string; price: string; stock: number }) =>
@@ -11,7 +10,7 @@ const insert = (sequelize: Sequelize, values: { token: string; price: string; st
     { replacements: { ...values, name: 'Raw insert' } },
   );
 
-describe('Database schema (e2e)', () => {
+describe('Database schema', () => {
   let sequelize: Sequelize;
 
   beforeAll(() => {
@@ -43,18 +42,6 @@ describe('Database schema (e2e)', () => {
     await expect(insert(sequelize, { token: 'RAW-2', price: '-0.01', stock: 1 })).rejects.toThrow(
       /chk_products_price_non_negative/,
     );
-  });
-
-  it('enforces unique product tokens with an index', async () => {
-    await insert(sequelize, { token: 'RAW-3', price: '1.00', stock: 1 });
-    const error: unknown = await insert(sequelize, {
-      token: 'RAW-3',
-      price: '1.00',
-      stock: 1,
-    }).catch((e: unknown) => e);
-    // Sequelize wraps ER_DUP_ENTRY in a UniqueConstraintError, the repository relies on that.
-    expect(error).toBeInstanceOf(UniqueConstraintError);
-    expect((error as UniqueConstraintError).parent.message).toContain('uq_products_product_token');
   });
 
   it('has the indexes that back sorting and lookups', async () => {

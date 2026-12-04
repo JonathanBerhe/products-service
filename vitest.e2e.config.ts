@@ -1,9 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * E2E tests: they run against an instance that is already running (by default the Docker image
- * that `npm run stack:up` starts), not against the sources. A separate config keeps them out of
- * `npm test` and `npm run test:cov`, which need no running stack.
+ * E2E tests against a running instance (by default the Docker image of `npm run stack:up`).
+ * A separate configuration keeps them out of `npm test` and `npm run test:cov`.
  *
  *   npm run test:e2e
  *   npm run test:e2e:tracing

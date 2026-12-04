@@ -19,37 +19,57 @@ The service owns the `products` table and nothing else. Other services read and 
 
 ## Layers
 
+The code has four layers. Each layer is a folder of `src/`, with one folder per feature inside it. [ADR 0015](adr/0015-layered-structure.md) records the decision.
+
 ```mermaid
 flowchart TB
-  subgraph http [HTTP layer]
+  subgraph presentation [presentation]
     mw[Middleware: request id, metrics, Helmet, CORS, JSON parser, access log]
     guards[Global guards: rate limit, then authentication, then authorization]
-    pipe[ValidationPipe: DTO classes with class-validator]
+    pipe[ValidationPipe: request DTOs with class-validator]
     ctrl[ProductsController]
     filter[ProblemDetailsFilter]
   end
-  subgraph domain [Domain layer]
+  subgraph application [application]
     svc[ProductsService]
+  end
+  subgraph domain [domain]
+    model[Product model]
+    port[IProductsRepository]
     errors[Domain errors: not found, conflict, rule violation]
   end
-  subgraph persistence [Persistence layer]
+  subgraph infrastructure [infrastructure]
     repo[ProductsRepository]
-    model[Product model: sequelize-typescript]
+    entity[ProductEntity: sequelize-typescript]
   end
-  mw --> guards --> pipe --> ctrl --> svc --> repo --> model
+  mw --> guards --> pipe --> ctrl --> svc --> port
+  repo -. implements .-> port
+  repo --> entity
   svc -. throws .-> errors -. mapped by .-> filter
 ```
 
 Each layer has one job:
 
-| Layer       | Class                | Knows about                                       | Does not know about |
-| ----------- | -------------------- | ------------------------------------------------- | ------------------- |
-| HTTP        | `ProductsController` | Routes, DTOs, status codes, the `Location` header | SQL, Sequelize      |
-| Domain      | `ProductsService`    | Business rules, domain errors, business metrics   | HTTP, SQL           |
-| Persistence | `ProductsRepository` | Queries, transactions, driver errors              | HTTP                |
-| Model       | `Product`            | The table mapping                                 | Everything else     |
+| Layer          | Folder                | Contains                                                                                   | Does not know about |
+| -------------- | --------------------- | ------------------------------------------------------------------------------------------ | ------------------- |
+| Presentation   | `src/presentation/`   | REST controllers, request and response DTOs, policies, the HTTP pipeline                   | SQL, Sequelize      |
+| Application    | `src/application/`    | Services with the business logic, business metrics                                         | HTTP, SQL           |
+| Domain         | `src/domain/`         | Models, repository interfaces, domain errors                                               | Everything else     |
+| Infrastructure | `src/infrastructure/` | Sequelize entities, mappers, repositories, migrations, token verification, logs, telemetry | HTTP                |
 
-The repository returns plain `ProductRecord` objects, never model instances. The service and the controller therefore cannot load data lazily or save a model by accident. Unit tests of the service mock the repository with plain objects.
+Two folders sit outside the layers. `src/config/` holds the validated configuration. `src/shared/` holds helpers without business rules: `@Traced()`, request ids, the principal and the token of the metrics registry.
+
+The imports follow one direction:
+
+- `domain/` imports no other folder.
+- `shared/` imports only `domain/`.
+- `application/` imports `domain/` and `shared/`.
+- `infrastructure/` imports `domain/`, `shared/` and `config/`.
+- `presentation/` imports `application/`, `domain/`, `shared/` and `config/`, never `infrastructure/`.
+
+Nest modules (`*.module.ts`) are wiring and can import any layer. For example, `ProductsApplicationModule` imports `InfrastructureModule`, which binds `PRODUCTS_REPOSITORY_TOKEN` to `ProductsRepository`. The unit test [src/architecture.unit.ts](../src/architecture.unit.ts) fails on an import against this rule.
+
+The repository returns plain, frozen `Product` objects (mapped by `toProduct()`), never entity instances. The service and the controller therefore cannot load data lazily or save a model by accident. Unit tests of the service mock `IProductsRepository` with plain objects.
 
 Expected outcomes of a stock change (`not_found`, `insufficient_stock`, `limit_exceeded`) are values of a discriminated union, not exceptions. The service turns each one into a domain error, and the compiler makes sure that every case is handled.
 
@@ -107,16 +127,20 @@ The database enforces the invariants too (unique token, non-negative stock and p
 
 | Module                                        | Responsibility                                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `CoreModule`                                  | Imports `AppConfigModule`, `LoggingModule`, `MetricsModule`, `TelemetryModule` and `DatabaseModule`.          |
 | `AppConfigModule`                             | Loads the environment once and makes sure that it is valid. Exposes a typed `ConfigService<AppConfig, true>`. |
 | `LoggingModule`                               | pino JSON logger and access log.                                                                              |
-| `MetricsModule`                               | Prometheus registry (one per app instance) and `/metrics`.                                                    |
-| `CommonModule`                                | Global `ValidationPipe` and `ProblemDetailsFilter`, registered through DI.                                    |
+| `MetricsModule`                               | Prometheus registry, one per app instance. Global.                                                            |
+| `MetricsRestModule`                           | `GET /metrics`.                                                                                               |
+| `RequestHandlingModule`                       | Global `ValidationPipe` and `ProblemDetailsFilter`, registered through DI.                                    |
 | `ThrottlingModule`                            | Global rate-limit guard.                                                                                      |
 | `AuthenticationModule`, `AuthorizationModule` | First-party Nest guards: authenticate the token, then apply the policy.                                       |
 | `AuthModule`                                  | `JwtAuthProvider`, the resource-server credential provider.                                                   |
 | `DatabaseModule`                              | `SequelizeModule.forRootAsync`, pool metrics. `synchronize` is off.                                           |
-| `HealthModule`                                | Liveness and readiness probes (Terminus).                                                                     |
-| `ProductsModule`                              | The products feature. Exports `ProductsService`.                                                              |
+| `HealthRestModule`                            | Liveness and readiness probes (Terminus).                                                                     |
+| `ProductsRestModule`                          | `ProductsController` and `ProductPolicy`. Imports `ProductsApplicationModule`.                                |
+| `ProductsApplicationModule`                   | `ProductsService` and the business metrics. Exports `ProductsService`. Imports `InfrastructureModule`.        |
+| `InfrastructureModule`                        | Binds the repository interfaces of the domain to their Sequelize implementations.                             |
 | `TelemetryModule`                             | Flushes the OpenTelemetry SDK at shutdown.                                                                    |
 
 The import order in `AppModule` is the order of the global guards: rate limit, authentication, authorization.

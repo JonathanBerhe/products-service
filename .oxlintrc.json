@@ -30,7 +30,12 @@
   },
   "overrides": [
     {
-      "files": ["scripts/**", "src/database/cli/**", "src/openapi/**", "test/setup/**"],
+      "files": [
+        "scripts/**",
+        "src/infrastructure/db/cli/**",
+        "src/presentation/http/openapi/generate-openapi.ts",
+        "test/setup/**"
+      ],
       "rules": {
         "no-console": "off"
       }

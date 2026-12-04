@@ -1,6 +1,6 @@
 /**
  * One-time local setup: creates .env from .env.example and the development JWT key pair.
- * Safe to run again: it never overwrites existing files.
+ * You can run it again: it never overwrites existing files.
  *
  *   npm run setup
  */

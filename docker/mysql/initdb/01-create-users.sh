@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs once, on the first start of an empty data volume (MySQL image convention).
-# Creates two users with least privilege:
+# The MySQL image runs this once, on the first start with an empty data volume.
+# It creates two users with least privilege:
 #   - the API user can read and write rows, but cannot change the schema
 #   - the migration user owns the schema of the application database
 set -euo pipefail

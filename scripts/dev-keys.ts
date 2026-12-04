@@ -1,5 +1,5 @@
 /**
- * Creates (or with --force, replaces) the local development RS256 key pair in .dev/keys.
+ * Creates the local development RS256 key pair in .dev/keys. With --force, replaces it.
  *
  *   npm run dev:keys
  *   npm run dev:keys -- --force

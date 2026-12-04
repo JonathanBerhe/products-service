@@ -1,6 +1,6 @@
 /**
- * Local stand-in for an identity provider: prints a signed RS256 access token to stdout.
- * Development only. In production, tokens come from the real identity provider.
+ * Prints a signed RS256 access token to stdout, as a local stand-in for the identity provider.
+ * For development only. In production, the real identity provider issues the tokens.
  *
  *   npm run -s dev:token                                    read and write scopes, 1 hour
  *   npm run -s dev:token -- --scope products:read           read-only token

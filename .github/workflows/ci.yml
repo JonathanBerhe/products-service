@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Third-party actions are pinned to a full commit SHA (version in the comment).
+# Each third-party action uses a full commit SHA, with its version in the comment.
 # Dependabot (.github/dependabot.yml) proposes updates.
 
 jobs:
@@ -90,17 +90,17 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-      # The image keeps only the dependency files that @vercel/nft traced. The e2e tests cover
-      # what a missing file would break: lazy-loaded packages, Swagger UI assets, the OpenAPI document.
+      # The image keeps only the files that @vercel/nft traced. The e2e tests find what a missing
+      # file breaks: lazy-loaded packages, Swagger UI assets, the OpenAPI document.
       - name: E2E tests against the image in the Compose stack
         run: |
           npm ci
           npm run setup
           docker compose up -d --wait --no-build
           npm run -s test:e2e
-          docker compose run --rm --no-deps migrate dist/database/cli/seed.js
-      # src/instrumentation.ts loads the most dynamic code of the image, and the step above runs
-      # with tracing off. Restart the API with tracing on and run the same checks again.
+          docker compose run --rm --no-deps migrate dist/infrastructure/db/cli/seed.js
+      # The step above runs with tracing off, but src/instrumentation.ts loads the most dynamic code.
+      # This step restarts the API with tracing on and runs the same tests again.
       - name: E2E tests with tracing on
         run: npm run -s test:e2e:tracing
       - name: Show logs on failure

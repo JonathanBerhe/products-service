@@ -7,13 +7,12 @@ ARG NODE_VERSION=24.23.0
 FROM node:${NODE_VERSION}-trixie-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# --ignore-scripts: no install script of any dependency runs in the build (supply chain).
+# --ignore-scripts: no install script of a dependency runs in the build (supply chain risk).
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --ignore-scripts --no-audit --no-fund
 
 # ---- 2. Compile, then keep only what runs -------------------------------------------------
-# tsc compiles to dist/, then @vercel/nft traces every import from the entry points and copies
-# only the dependency files they reach into build/ (scripts/build-standalone.ts).
+# scripts/build-standalone.ts copies into build/ only the dependency files that dist/ loads.
 FROM deps AS build
 COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
@@ -34,9 +33,8 @@ ENV NODE_ENV=production \
     LOG_FORMAT=json
 
 WORKDIR /app
-# build/ holds package.json, dist/ (tsc output) and node_modules/ (only the traced files).
-# Files stay owned by root and read-only for the "nonroot" user that runs the process,
-# so a compromised process cannot change the application code.
+# The files stay owned by root and read-only for the "nonroot" user that runs the process.
+# A compromised process cannot change the application code.
 COPY --from=build /app/build ./
 
 USER nonroot

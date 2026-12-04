@@ -14,11 +14,11 @@ export interface TokenOptions {
   ttl?: Duration;
   /** Signs with this private key instead of the trusted one. */
   privateKey?: string;
-  /** Clock of the signer, to mint already expired tokens. */
+  /** Clock of the signer, to create tokens that are already expired. */
   issuedAt?: number;
 }
 
-/** Signs an RS256 access token, as the identity provider would. */
+/** Signs an RS256 access token, like the identity provider does. */
 export function signToken(options: TokenOptions = {}): string {
   const signer = new JwtSigner({
     key: options.privateKey ?? inject('jwtKeys').privateKey,
@@ -45,21 +45,24 @@ export const foreignToken = (): string =>
 const base64url = (value: object | string): string =>
   Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 
+/** Claims of the forged tokens below: only the signature makes them invalid. */
+const ATTACKER_CLAIMS = {
+  iss: TEST_ISSUER,
+  aud: TEST_AUDIENCE,
+  sub: 'attacker',
+  scope: 'products:read products:write',
+};
+const FORGED_TOKEN_TTL_SECONDS = 300;
+const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
+
 /**
- * Algorithm confusion attack: an HS256 token whose HMAC secret is the service's public key.
- * A verifier that trusted the `alg` header would accept it.
+ * Algorithm confusion attack: an HS256 token with the public key of the service as HMAC secret.
+ * A verifier that trusts the `alg` header accepts it.
  */
 export function hs256TokenSignedWithPublicKey(): string {
   const header = base64url({ alg: 'HS256', typ: 'JWT' });
-  const now = Math.floor(Date.now() / 1000);
-  const payload = base64url({
-    iss: TEST_ISSUER,
-    aud: TEST_AUDIENCE,
-    sub: 'attacker',
-    scope: 'products:read products:write',
-    iat: now,
-    exp: now + 300,
-  });
+  const now = nowInSeconds();
+  const payload = base64url({ ...ATTACKER_CLAIMS, iat: now, exp: now + FORGED_TOKEN_TTL_SECONDS });
   const signature = createHmac('sha256', inject('jwtKeys').publicKey)
     .update(`${header}.${payload}`)
     .digest('base64url');
@@ -68,12 +71,7 @@ export function hs256TokenSignedWithPublicKey(): string {
 
 /** An unsigned token (`alg: none`). */
 export function unsignedToken(): string {
-  const now = Math.floor(Date.now() / 1000);
-  return `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url({
-    iss: TEST_ISSUER,
-    aud: TEST_AUDIENCE,
-    sub: 'attacker',
-    scope: 'products:read products:write',
-    exp: now + 300,
-  })}.`;
+  const header = base64url({ alg: 'none', typ: 'JWT' });
+  const payload = base64url({ ...ATTACKER_CLAIMS, exp: nowInSeconds() + FORGED_TOKEN_TTL_SECONDS });
+  return `${header}.${payload}.`;
 }

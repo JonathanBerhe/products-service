@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { Sequelize } from 'sequelize-typescript';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { configureApp } from '../../src/bootstrap/configure-app.js';
+import { configureApp } from '../../src/presentation/http/configure-app.js';
 
 export interface TestApp {
   app: NestExpressApplication;

@@ -31,11 +31,13 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 - ES modules: relative imports end in `.js`. Use `import.meta.dirname`, not `__dirname`.
 - Tests use Vitest: `vi.fn()`, never `jest.fn()`. Three layers, named by file suffix: unit tests next to the code as `*.unit.ts`, integration tests in `test/integration/` as `*.integration.ts` (real MySQL in Testcontainers), and e2e tests in `test/e2e/` as `*.e2e.ts` (the running Docker image, with their own config `vitest.e2e.config.ts`). `npm test` and `npm run test:cov` never need a running stack. `nest g` creates no test files (`generateOptions.spec: false`): add the `*.unit.ts` file yourself.
 - Never run the app with `tsx`: it emits no decorator metadata, so dependency injection breaks. `tsx` is only for `scripts/` and the database commands.
-- Only `ProductsRepository` touches the Sequelize model. Services and controllers work with plain `ProductRecord` objects.
-- Expected business failures extend `DomainError` (`src/common/errors/domain.error.ts`) with a stable `code` and a `kind`. Never throw `HttpException` from the domain layer. `ProblemDetailsFilter` maps errors to HTTP.
+- Layers (ADR 0015): `domain/` (models, repository interfaces, errors), `application/` (services with the business logic), `infrastructure/` (Sequelize, auth, logging, metrics, telemetry), `presentation/` (controllers, DTOs, HTTP pipeline). Put a new file in the folder of its feature inside its layer.
+- Imports go one way: `domain/` imports no other folder, `shared/` only `domain/`, `application/` only `domain/` and `shared/`, `infrastructure/` also `config/`, `presentation/` everything except `infrastructure/`. `*.module.ts` files can wire any layer. `src/architecture.unit.ts` fails on an import against this rule.
+- Only the infrastructure layer touches Sequelize. The other layers work with the plain `Product` model of the domain. A new repository gets an interface and a token in `domain/repositories/`, and `InfrastructureModule` binds the token to the implementation.
+- Expected business failures extend `DomainError` (`src/domain/errors/domain.error.ts`) with a stable `code` and a `kind`. Never throw `HttpException` from the domain layer. `ProblemDetailsFilter` maps errors to HTTP.
 - Every error code goes into [docs/errors.md](docs/errors.md).
 - DTOs: put the basic type validator closest to the property (bottom), range and format rules above it. The pipe reports the first failure per field.
-- Schema changes: add a new migration in `src/database/migrations` and list it at the end of `index.ts`. Never edit an applied migration. Never turn on `synchronize`.
+- Schema changes: add a new migration in `src/infrastructure/db/migrations` and list it at the end of `index.ts`. Never edit an applied migration. Never turn on `synchronize`.
 - Money stays a decimal string end to end. Never convert a price to a JavaScript number.
 - Configuration: add a variable to `src/config/env.validation.ts` (with its type and default), map it in `configuration.ts`, and document it in the README table and `.env.example`.
 - Every route needs `@Can(ProductPolicy, ...)` or `@Public()`. The authorization guard denies the others.
@@ -51,15 +53,18 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 
 ## Where things are
 
-| Path                             | Content                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------- |
-| `src/products/`                  | Controller, service, repository, model, policy, DTOs, errors, business metrics.       |
-| `src/common/`                    | Problem Details filter, validation pipe, pagination, money, `@Traced()`, request ids. |
-| `src/config/`                    | Environment validation and the typed configuration.                                   |
-| `src/database/`                  | Sequelize module, migrations, migrate and seed commands, pool metrics.                |
-| `src/bootstrap/configure-app.ts` | HTTP setup shared by `main.ts` and the integration tests.                             |
-| `test/setup/`                    | Testcontainers MySQL and the test environment.                                        |
-| `test/integration/`              | Integration tests against MySQL in Testcontainers (`npm run test:integration`).       |
-| `test/e2e/`                      | E2E tests against the running Docker image (`npm run test:e2e`).                      |
-| `test/load/`                     | k6 load test against the running Docker image (`npm run test:load`).                  |
-| `docs/adr/`                      | Architecture decisions. Add one for each significant choice.                          |
+| Path                        | Content                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `src/domain/`               | Models, repository interfaces with their tokens, domain errors, money and pages.      |
+| `src/application/products/` | `ProductsService` (business logic), business metrics, the application module.         |
+| `src/infrastructure/db/`    | Sequelize module, entities, mappers, repositories, migrations, migrate and seed.      |
+| `src/infrastructure/`       | Also token verification, logger, metrics registry, telemetry, `InfrastructureModule`. |
+| `src/presentation/rest/`    | Controllers, request and response DTOs and policies, one folder per resource.         |
+| `src/presentation/http/`    | HTTP setup (`configure-app.ts`), Problem Details filter, validation pipe, OpenAPI.    |
+| `src/shared/`               | `@Traced()`, request ids, the principal, the metrics registry token, app info.        |
+| `src/config/`               | Environment validation and the typed configuration.                                   |
+| `test/setup/`               | Testcontainers MySQL and the test environment.                                        |
+| `test/integration/`         | Integration tests against MySQL in Testcontainers (`npm run test:integration`).       |
+| `test/e2e/`                 | E2E tests against the running Docker image (`npm run test:e2e`).                      |
+| `test/load/`                | k6 load test against the running Docker image (`npm run test:load`).                  |
+| `docs/adr/`                 | Architecture decisions. Add one for each significant choice.                          |

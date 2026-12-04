@@ -3,8 +3,8 @@ import { Sequelize } from 'sequelize';
 import type { TestProject } from 'vitest/node';
 import { generateRsaKeyPair, type PemKeyPair } from '../../scripts/lib/dev-keys.js';
 import type { DatabaseConfig } from '../../src/config/configuration.js';
-import { createMigrator } from '../../src/database/migrator.js';
-import { buildSequelizeOptions } from '../../src/database/sequelize-options.js';
+import { createMigrator } from '../../src/infrastructure/db/migrator.js';
+import { buildSequelizeOptions } from '../../src/infrastructure/db/sequelize-options.js';
 
 /** Same image as compose.yaml, so the tests run against the production database version. */
 const MYSQL_IMAGE = 'mysql:8.4.13';

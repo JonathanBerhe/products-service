@@ -1,6 +1,5 @@
 /**
- * Builds `build/`, the standalone runtime folder. The Docker build stage runs this script and
- * the runtime stage copies its output:
+ * Builds `build/`, the folder that the runtime stage of the Dockerfile copies:
  *
  *   build/package.json        name, version, "type": "module"
  *   build/dist/               the tsc output of the same sources that the tests cover
@@ -8,11 +7,9 @@
  *
  *   npm run build:standalone  (runs `nest build` first)
  *
- * @vercel/nft (Node File Trace, the tracer behind the Next.js standalone output) follows every
- * import and require from the entry points and lists the files they reach.
- *
- * Inside the repository, Node also finds packages in the repository's node_modules, so a local
- * build/ cannot prove that the trace is complete. Only the image can: run `npm run test:e2e`.
+ * @vercel/nft follows every import from the entry points. Only the image proves that the trace
+ * is complete, because a local build/ also finds the packages of the repository. To prove it, run
+ * `npm run test:e2e`.
  */
 import {
   cpSync,
@@ -37,22 +34,20 @@ const ENTRY_POINTS = [
   'dist/main.js',
   'dist/instrumentation.js',
   'dist/healthcheck.js',
-  'dist/database/cli/migrate.js',
-  'dist/database/cli/seed.js',
+  'dist/infrastructure/db/cli/migrate.js',
+  'dist/infrastructure/db/cli/seed.js',
 ];
 
-/**
- * How a module is loaded at run time, so it resolves to the same file as in production:
- * `from` is the package that loads it ('app' for the application itself), `kind` is the loader.
- */
+/** A module load at run time. Resolving it from `from` gives the same file as in production. */
 interface RuntimeLoad {
   specifier: string;
+  /** The package that loads the module, or 'app' for the application itself. */
   from: string;
   kind: 'require' | 'import';
 }
 
 /**
- * Modules loaded in ways that no static analysis can follow:
+ * Modules that static analysis cannot follow:
  * - Sequelize requires its driver with a computed name.
  * - src/instrumentation.ts passes the OpenTelemetry loader hook to module.register() as a string.
  */
@@ -61,15 +56,15 @@ const TRACE_ALSO: RuntimeLoad[] = [
   { specifier: '@opentelemetry/instrumentation/hook.mjs', from: 'app', kind: 'import' },
 ];
 
-/** Packages whose files are read from disk, not imported (Swagger UI assets): copied whole. */
+/** Packages read from disk, not imported (Swagger UI assets). The build copies them whole. */
 const COPY_WHOLE: RuntimeLoad[] = [
   { specifier: 'swagger-ui-dist', from: '@nestjs/swagger', kind: 'require' },
 ];
 
 /**
- * nft reports these and keeps going. They are harmless: optional peers that are not installed
- * and whose code paths the service never runs. Any other warning fails the build, because nft
- * does not follow the imports of a file it cannot resolve or parse.
+ * Optional peers that are not installed. The service never runs their code, so their nft warnings
+ * are harmless. Any other warning fails the build, because nft does not follow the imports of a
+ * file that it cannot resolve or parse.
  */
 const OPTIONAL_NOT_INSTALLED = [
   '@nestjs/microservices',
@@ -84,7 +79,7 @@ const OPTIONAL_NOT_INSTALLED = [
   'cardinal',
 ];
 
-/** Top-level files and folders that carry a package's license terms. */
+/** Top-level files and folders of a package that hold its license terms. */
 const LICENSE_ENTRY = /^(licen[cs]e|notice|copying)/i;
 
 const notSourceMap = (file: string): boolean => !file.endsWith('.map');
@@ -123,7 +118,7 @@ function packageDirOf(posixFile: string): string {
   return parts.slice(0, at + (parts[at + 1]?.startsWith('@') ? 3 : 2)).join('/');
 }
 
-function isHarmless(message: string, moduleParseFailures: Set<string>): boolean {
+function isHarmlessWarning(message: string, moduleParseFailures: Set<string>): boolean {
   const unresolved = /^Failed to resolve dependency "([^"]+)"/.exec(message);
   if (unresolved) {
     const specifier = unresolved[1];
@@ -131,11 +126,11 @@ function isHarmless(message: string, moduleParseFailures: Set<string>): boolean 
       (name) => specifier === name || specifier.startsWith(`${name}/`),
     );
   }
-  const parse = /^Failed to parse (.+) as (script|module):/.exec(message);
-  if (parse) {
-    const [, file, mode] = parse;
-    // Not JavaScript (nft also looks at data files such as LICENSE), or a script-mode failure of
-    // an ES module that parsed fine as a module.
+  const parseFailure = /^Failed to parse (.+) as (script|module):/.exec(message);
+  if (parseFailure) {
+    const [, file, mode] = parseFailure;
+    // A file that is not JavaScript (nft also reads data files such as LICENSE), or an ES module
+    // that failed only in script mode.
     return !/\.[cm]?js$/.test(file) || (mode === 'script' && !moduleParseFailures.has(file));
   }
   return false;
@@ -156,7 +151,7 @@ const messages = [...warnings].map((warning) => warning.message);
 const moduleParseFailures = new Set(
   messages.flatMap((message) => /^Failed to parse (.+) as module:/.exec(message)?.[1] ?? []),
 );
-const unexpected = messages.filter((message) => !isHarmless(message, moduleParseFailures));
+const unexpected = messages.filter((message) => !isHarmlessWarning(message, moduleParseFailures));
 if (unexpected.length > 0) {
   console.error(
     `The trace is incomplete. Unexpected @vercel/nft warnings:\n\n${unexpected.join('\n\n')}`,

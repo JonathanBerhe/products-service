@@ -1,12 +1,12 @@
-# Local stack. No orchestrator: plain Docker Compose.
+# Local stack for development.
 #
 #   npm run setup                         once: .env and the dev JWT key pair
 #   docker compose up -d --build --wait   MySQL + migrations + API
 #   OTEL_SDK_DISABLED=false docker compose --profile observability up -d --build --wait
 #                                         also Prometheus, Grafana and Jaeger
 #
-# Every port is bound to 127.0.0.1, so nothing is reachable from the local network.
-# Passwords default to development values from .env. Never reuse them anywhere else.
+# Every port binds to 127.0.0.1, so other machines on the network cannot reach the stack.
+# The passwords are development values (from .env or the defaults below). Never reuse them.
 
 name: products-service
 
@@ -38,8 +38,8 @@ services:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      # "ping" exits 0 when the server answers, even without credentials. TCP fails while the
-      # image still runs its init scripts on a socket-only server, which is what we want.
+      # "ping" exits 0 when the server answers, also without credentials. Over TCP it fails while
+      # the init scripts run on a socket-only server, so the healthcheck waits for them.
       test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
       interval: 5s
       timeout: 3s
@@ -50,7 +50,7 @@ services:
     build: .
     image: products-service:local
     <<: *hardening
-    command: ['dist/database/cli/migrate.js', 'up']
+    command: ['dist/infrastructure/db/cli/migrate.js', 'up']
     environment:
       <<: *db-env
       DB_USER: ${DB_MIGRATION_USER:-products_migrator}
@@ -149,8 +149,8 @@ services:
       LOAD_SCALE: ${LOAD_SCALE:-1}
     volumes:
       - ./test/load:/scripts:ro
-    # No depends_on: `npm run test:load` starts the API with the rate limit lifted, and a
-    # dependency would recreate it with the default limit before the load starts.
+    # No depends_on: `npm run test:load` starts the API with a very high rate limit. A dependency
+    # recreates the API with the default limit before the load starts.
 
 secrets:
   jwt_public_key:

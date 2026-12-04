@@ -133,7 +133,7 @@ function resolveKeySource(env: {
       ]);
     }
   }
-  // Allow single-line values with escaped newlines, as many secret stores produce them.
+  // Many secret stores give a single-line PEM with escaped newlines.
   return { kind: 'publicKey', pem: env.AUTH_JWT_PUBLIC_KEY!.replace(/\\n/g, '\n') };
 }
 
@@ -182,7 +182,7 @@ export function loadDatabaseConfiguration(
   return mapDatabase(validateDatabaseEnvironment(raw));
 }
 
-/** Validates the raw environment and maps it to the typed configuration tree the app injects. */
+/** Validates the environment and maps it to the typed configuration that the app injects. */
 export function loadConfiguration(raw: Record<string, unknown> = process.env): AppConfig {
   const env = validateEnvironment(raw);
   return {

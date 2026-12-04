@@ -17,7 +17,7 @@ Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container
 - Rate limiting, security headers (Helmet), strict CORS, body size limit, least-privilege database users, TLS to MySQL.
 - Schema migrations with Umzug. The application never changes the schema at startup.
 - Distroless, non-root, read-only container image that keeps only the files the service loads: about 200 MB unpacked and 60 MB to download, of which 22 MB are application files.
-- Three test layers: 149 unit tests, 65 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image.
+- Three test layers: 116 unit tests, 54 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image. A unit test does not repeat what an integration test already proves.
 - A k6 load test with an open traffic model, and a measured local baseline: see [measured capacity](docs/operations.md#measured-capacity).
 
 ## Quick start
@@ -212,15 +212,13 @@ src/
   main.ts                  creates the app and listens
   instrumentation.ts       OpenTelemetry bootstrap, loaded before the app
   app.module.ts            root module (the import order sets the guard order)
-  bootstrap/               HTTP setup shared by main.ts and the integration tests
+  core.module.ts           configuration, logger, metrics, telemetry, database
+  domain/                  models, repository interfaces, domain errors
+  application/             services with the business logic, business metrics
+  infrastructure/          Sequelize (entities, repositories, migrations), auth, logging, telemetry
+  presentation/            REST controllers and DTOs (rest/), HTTP setup, errors, validation (http/)
+  shared/                  tracing, request ids, principal, metrics registry token
   config/                  environment validation and the typed configuration tree
-  common/                  errors, validation, pagination, money, tracing, request ids
-  auth/                    JWT resource-server provider and scopes
-  products/                the products module: controller, service, repository, model, DTOs
-  database/                Sequelize module, migrations, migration and seed commands
-  health/  metrics/        probes and Prometheus endpoint
-  logging/  security/      pino logger, rate limiting
-  telemetry/               flushes traces at shutdown
 test/                      integration (test/integration), e2e (test/e2e) and load (test/load) tests, shared setup
 scripts/                   setup, dev keys, dev tokens, standalone build
 docker/                    MySQL init script, Prometheus, Grafana

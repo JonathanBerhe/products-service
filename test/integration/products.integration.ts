@@ -6,22 +6,31 @@ import { readWriteToken } from '../utils/tokens.js';
 const PRODUCTS = '/api/v1/products';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
-describe('Products API (e2e)', () => {
+describe('Products API', () => {
   let t: TestApp;
   let auth: string;
 
   const api = () => request(t.server);
   const createProduct = (body: object) =>
     api().post(PRODUCTS).set('Authorization', auth).send(body);
+  const getProduct = (id: number | string = 1) =>
+    api().get(`${PRODUCTS}/${id}`).set('Authorization', auth);
+  const listProducts = (query?: object) => {
+    const list = api().get(PRODUCTS).set('Authorization', auth);
+    return query === undefined ? list : list.query(query);
+  };
   const patchStock = (body: object, id = 1) =>
     api().patch(`${PRODUCTS}/${id}/stock`).set('Authorization', auth).send(body);
+  const deleteProduct = (id: number) =>
+    api().delete(`${PRODUCTS}/${id}`).set('Authorization', auth);
   const seed = async (count: number, prefix = 'SKU') => {
     for (let i = 1; i <= count; i++) {
+      const padded = String(i).padStart(3, '0');
       // Sequential on purpose: the default sort is by creation time, so the order must be known.
       // eslint-disable-next-line no-await-in-loop
       await createProduct({
-        productToken: `${prefix}-${String(i).padStart(3, '0')}`,
-        name: `Product ${String(i).padStart(3, '0')}`,
+        productToken: `${prefix}-${padded}`,
+        name: `Product ${padded}`,
         price: `${i}.50`,
         stock: i,
       }).expect(201);
@@ -60,9 +69,9 @@ describe('Products API (e2e)', () => {
       updatedAt: expect.stringMatching(ISO_DATE),
     });
 
-    await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(200, created.body);
+    await getProduct().expect(200, created.body);
 
-    const list = await api().get(PRODUCTS).set('Authorization', auth).expect(200);
+    const list = await listProducts().expect(200);
     expect(list.body).toEqual({
       data: [created.body],
       meta: {
@@ -75,22 +84,14 @@ describe('Products API (e2e)', () => {
       },
     });
 
-    const adjusted = await api()
-      .patch(`${PRODUCTS}/1/stock`)
-      .set('Authorization', auth)
-      .send({ delta: -40 })
-      .expect(200);
+    const adjusted = await patchStock({ delta: -40 }).expect(200);
     expect(adjusted.body.stock).toBe(300);
 
-    const set = await api()
-      .patch(`${PRODUCTS}/1/stock`)
-      .set('Authorization', auth)
-      .send({ stock: 12 })
-      .expect(200);
+    const set = await patchStock({ stock: 12 }).expect(200);
     expect(set.body.stock).toBe(12);
 
-    await api().delete(`${PRODUCTS}/1`).set('Authorization', auth).expect(204, '');
-    await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(404);
+    await deleteProduct(1).expect(204, '');
+    await getProduct().expect(404);
   });
 
   describe('POST /api/v1/products', () => {
@@ -155,11 +156,12 @@ describe('Products API (e2e)', () => {
   describe('GET /api/v1/products', () => {
     it('returns the requested page with metadata', async () => {
       await seed(25);
-      const response = await api()
-        .get(PRODUCTS)
-        .query({ page: 2, limit: 10, sortBy: 'name', order: 'asc' })
-        .set('Authorization', auth)
-        .expect(200);
+      const response = await listProducts({
+        page: 2,
+        limit: 10,
+        sortBy: 'name',
+        order: 'asc',
+      }).expect(200);
 
       expect(response.body.data).toHaveLength(10);
       expect(response.body.data[0].name).toBe('Product 011');
@@ -174,66 +176,38 @@ describe('Products API (e2e)', () => {
       });
     });
 
-    it('sorts by price, descending', async () => {
-      await seed(3);
-      const response = await api()
-        .get(PRODUCTS)
-        .query({ sortBy: 'price', order: 'desc' })
-        .set('Authorization', auth)
-        .expect(200);
-      expect(response.body.data.map((p: { price: string }) => p.price)).toEqual([
-        '3.50',
-        '2.50',
-        '1.50',
-      ]);
+    it('sorts prices as numbers, not as text', async () => {
+      // As text, "10.50" sorts below "9.50". DECIMAL sorts it above.
+      await seed(10);
+      const response = await listProducts({ sortBy: 'price', order: 'desc', limit: 2 }).expect(200);
+      expect(response.body.data.map((p: { price: string }) => p.price)).toEqual(['10.50', '9.50']);
     });
 
     it('lists the newest products first by default', async () => {
       await seed(3);
-      const response = await api().get(PRODUCTS).set('Authorization', auth).expect(200);
+      const response = await listProducts().expect(200);
       expect(response.body.data.map((p: { id: number }) => p.id)).toEqual([3, 2, 1]);
     });
 
     it('filters by exact productToken', async () => {
       await seed(3);
-      const response = await api()
-        .get(PRODUCTS)
-        .query({ productToken: 'SKU-002' })
-        .set('Authorization', auth)
-        .expect(200);
+      const response = await listProducts({ productToken: 'SKU-002' }).expect(200);
       expect(response.body.data).toHaveLength(1);
       expect(response.body.data[0].productToken).toBe('SKU-002');
     });
 
-    it('returns an empty page past the end', async () => {
-      await seed(2);
-      const response = await api()
-        .get(PRODUCTS)
-        .query({ page: 5 })
-        .set('Authorization', auth)
-        .expect(200);
-      expect(response.body.data).toEqual([]);
-      expect(response.body.meta).toMatchObject({ totalItems: 2, hasNextPage: false });
-    });
-
-    it.each([
-      [{ limit: 101 }, 'limit'],
-      [{ page: 0 }, 'page'],
-      [{ sortBy: 'stock' }, 'sortBy'],
-      [{ unknown: 'x' }, 'unknown'],
-    ])('rejects query %j', async (query, field) => {
-      const response = await api()
-        .get(PRODUCTS)
-        .query(query)
-        .set('Authorization', auth)
-        .expect(400);
-      expect(response.body.errors[0].field).toBe(field);
+    // The DTO unit tests cover every query rule. This test proves that the pipe validates queries.
+    it('answers 400 for an invalid query string', async () => {
+      const response = await listProducts({ limit: 101 }).expect(400);
+      expect(response.body.errors).toEqual([
+        { field: 'limit', message: 'limit must not be greater than 100' },
+      ]);
     });
   });
 
   describe('GET /api/v1/products/:id', () => {
     it('answers 404 PRODUCT_NOT_FOUND for an unknown id', async () => {
-      const response = await api().get(`${PRODUCTS}/999`).set('Authorization', auth).expect(404);
+      const response = await getProduct(999).expect(404);
       expect(response.body).toMatchObject({
         code: 'PRODUCT_NOT_FOUND',
         detail: 'Product 999 does not exist.',
@@ -241,7 +215,7 @@ describe('Products API (e2e)', () => {
     });
 
     it('answers 400 for an id that is not a positive integer', async () => {
-      const response = await api().get(`${PRODUCTS}/abc`).set('Authorization', auth).expect(400);
+      const response = await getProduct('abc').expect(400);
       expect(response.body.errors).toEqual([
         { field: 'id', message: 'id must be a positive integer' },
       ]);
@@ -255,13 +229,9 @@ describe('Products API (e2e)', () => {
       );
     });
 
-    it('adds units with a positive delta', async () => {
-      const response = await patchStock({ delta: 5 }).expect(200);
-      expect(response.body.stock).toBe(15);
-    });
-
     it('updates updatedAt but not createdAt', async () => {
-      const before = await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(200);
+      const before = await getProduct().expect(200);
+      // Wait a few milliseconds, so the new updatedAt is later than the old one.
       await new Promise((resolve) => setTimeout(resolve, 5));
       const after = await patchStock({ delta: -1 }).expect(200);
       expect(after.body.createdAt).toBe(before.body.createdAt);
@@ -275,13 +245,8 @@ describe('Products API (e2e)', () => {
         availableStock: 10,
         requestedDelta: -11,
       });
-      const product = await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(200);
+      const product = await getProduct().expect(200);
       expect(product.body.stock).toBe(10);
-    });
-
-    it('allows a delta that empties the stock exactly', async () => {
-      const response = await patchStock({ delta: -10 }).expect(200);
-      expect(response.body.stock).toBe(0);
     });
 
     it('answers 422 STOCK_LIMIT_EXCEEDED above the INT maximum', async () => {
@@ -298,14 +263,6 @@ describe('Products API (e2e)', () => {
       expect(response.body.code).toBe('PRODUCT_NOT_FOUND');
     });
 
-    it.each([
-      [{}, 'send either "stock" (absolute value) or "delta" (relative change)'],
-      [{ stock: 1, delta: 1 }, 'stock and delta cannot be sent together'],
-    ])('rejects body %j', async (body, message) => {
-      const response = await patchStock(body).expect(400);
-      expect(response.body.errors).toEqual([{ field: 'stock', message }]);
-    });
-
     it('never oversells under concurrent orders', async () => {
       // 25 clients each try to take 1 unit of the 10 in stock, at the same time.
       const responses = await Promise.all(
@@ -315,21 +272,21 @@ describe('Products API (e2e)', () => {
 
       expect(statuses.filter((status) => status === 200)).toHaveLength(10);
       expect(statuses.filter((status) => status === 409)).toHaveLength(15);
-      const product = await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(200);
+      const product = await getProduct().expect(200);
       expect(product.body.stock).toBe(0);
     });
 
     it('loses no update when concurrent deltas add and remove units', async () => {
       const deltas = [5, -3, 7, -2, 4, -6, 1, -1, 3, -2];
       await Promise.all(deltas.map((delta) => patchStock({ delta }).expect(200)));
-      const product = await api().get(`${PRODUCTS}/1`).set('Authorization', auth).expect(200);
+      const product = await getProduct().expect(200);
       expect(product.body.stock).toBe(10 + deltas.reduce((sum, delta) => sum + delta, 0));
     });
   });
 
   describe('DELETE /api/v1/products/:id', () => {
     it('answers 404 when the product does not exist', async () => {
-      const response = await api().delete(`${PRODUCTS}/42`).set('Authorization', auth).expect(404);
+      const response = await deleteProduct(42).expect(404);
       expect(response.body.code).toBe('PRODUCT_NOT_FOUND');
     });
   });

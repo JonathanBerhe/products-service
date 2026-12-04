@@ -1,5 +1,5 @@
-# Recording rules precompute the RED signals. Alert rules page on symptoms users feel.
-# Each alert links to its section of docs/operations.md (runbook).
+# Recording rules precompute the RED signals (rate, errors, duration). Alerts page on symptoms
+# that users feel. Each alert links to its runbook section in docs/operations.md.
 groups:
   - name: products-service.recording
     rules:

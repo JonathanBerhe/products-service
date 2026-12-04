@@ -5,7 +5,14 @@ import { readWriteToken } from '../utils/tokens.js';
 
 const PRODUCTS = '/api/v1/products';
 
-describe('Platform behavior (e2e)', () => {
+/** A CORS preflight request for a POST to the products route. */
+const preflight = (t: TestApp, origin: string) =>
+  request(t.server)
+    .options(PRODUCTS)
+    .set('Origin', origin)
+    .set('Access-Control-Request-Method', 'POST');
+
+describe('Platform behavior', () => {
   let t: TestApp;
   let auth: string;
 
@@ -92,10 +99,7 @@ describe('Platform behavior (e2e)', () => {
     });
 
     it('does not enable CORS unless origins are configured', async () => {
-      const response = await request(t.server)
-        .options(PRODUCTS)
-        .set('Origin', 'https://evil.test')
-        .set('Access-Control-Request-Method', 'POST');
+      const response = await preflight(t, 'https://evil.test');
       expect(response.headers['access-control-allow-origin']).toBeUndefined();
     });
 
@@ -156,11 +160,12 @@ describe('Platform behavior (e2e)', () => {
   });
 });
 
-describe('Configurable behavior (e2e)', () => {
+describe('Configurable behavior', () => {
   it('limits the request rate per client before authentication runs', async () => {
-    const t = await createTestApp({ RATE_LIMIT_MAX: '3', RATE_LIMIT_TTL_MS: '60000' });
+    const limit = 3;
+    const t = await createTestApp({ RATE_LIMIT_MAX: String(limit), RATE_LIMIT_TTL_MS: '60000' });
     try {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < limit; i++) {
         // Sequential on purpose: each request must be counted before the next one.
         // eslint-disable-next-line no-await-in-loop
         await request(t.server).get(PRODUCTS).expect(401);
@@ -178,16 +183,10 @@ describe('Configurable behavior (e2e)', () => {
   it('enables CORS for configured origins only', async () => {
     const t = await createTestApp({ CORS_ORIGINS: 'https://shop.test' });
     try {
-      const allowed = await request(t.server)
-        .options(PRODUCTS)
-        .set('Origin', 'https://shop.test')
-        .set('Access-Control-Request-Method', 'POST');
+      const allowed = await preflight(t, 'https://shop.test');
       expect(allowed.headers['access-control-allow-origin']).toBe('https://shop.test');
 
-      const denied = await request(t.server)
-        .options(PRODUCTS)
-        .set('Origin', 'https://evil.test')
-        .set('Access-Control-Request-Method', 'POST');
+      const denied = await preflight(t, 'https://evil.test');
       expect(denied.headers['access-control-allow-origin']).toBeUndefined();
     } finally {
       await t.close();
