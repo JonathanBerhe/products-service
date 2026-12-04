@@ -1,0 +1,70 @@
+# Recording rules precompute the RED signals. Alert rules page on symptoms users feel.
+# Each alert links to its section of docs/operations.md (runbook).
+groups:
+  - name: products-service.recording
+    rules:
+      - record: job:http_requests:rate5m
+        expr: sum by (job) (rate(http_server_request_duration_seconds_count{route!~"/health/.*|/metrics"}[5m]))
+      - record: job:http_errors_5xx:ratio_rate5m
+        expr: |
+          sum by (job) (rate(http_server_request_duration_seconds_count{status_code=~"5..", route!~"/health/.*|/metrics"}[5m]))
+          /
+          sum by (job) (rate(http_server_request_duration_seconds_count{route!~"/health/.*|/metrics"}[5m]))
+      - record: job:http_request_duration_seconds:p95_rate5m
+        expr: histogram_quantile(0.95, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{route!~"/health/.*|/metrics"}[5m])))
+
+  - name: products-service.alerts
+    rules:
+      - alert: ProductsServiceDown
+        expr: up{job="products-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape products-service
+          runbook: docs/operations.md#productsservicedown
+
+      - alert: ProductsServiceHighErrorRate
+        expr: job:http_errors_5xx:ratio_rate5m{job="products-service"} > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 5% of requests fail with a 5xx status
+          runbook: docs/operations.md#productsservicehigherrorrate
+
+      - alert: ProductsServiceHighLatency
+        expr: job:http_request_duration_seconds:p95_rate5m{job="products-service"} > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 95th percentile latency is above 500 ms
+          runbook: docs/operations.md#productsservicehighlatency
+
+      - alert: ProductsServiceDbPoolSaturated
+        expr: max_over_time(db_pool_pending_acquires{job="products-service"}[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Requests wait for a free database connection
+          runbook: docs/operations.md#productsservicedbpoolsaturated
+
+      - alert: ProductsServiceEventLoopLag
+        expr: nodejs_eventloop_lag_p99_seconds{job="products-service"} > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Event loop lag p99 is above 200 ms
+          runbook: docs/operations.md#productsserviceeventlooplag
+
+      - alert: ProductsServiceHighMemory
+        expr: process_resident_memory_bytes{job="products-service"} > 400 * 1024 * 1024
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Resident memory is above 400 MiB (container limit 512 MiB)
+          runbook: docs/operations.md#productsservicehighmemory

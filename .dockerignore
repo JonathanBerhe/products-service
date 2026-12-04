@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets.
+node_modules
+dist
+coverage
+.git
+.github
+.husky
+.dev
+.env
+.env.*
+!.env.example
+docs
+test
+http
+docker
+*.md
+*.log
+.DS_Store
+compose*.yaml
+Dockerfile
