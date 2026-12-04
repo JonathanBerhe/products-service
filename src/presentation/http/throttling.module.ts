@@ -7,7 +7,7 @@ import type { AppConfigService } from '../../config/config.module.js';
 /**
  * Rate limit per client IP (fixed window). Import it before the authentication module, so its
  * guard runs first and also limits token guessing. Each instance counts in its own memory: if you
- * run several instances, move the counters to Redis (see docs/adr/0008-rate-limiting.md).
+ * run several instances, move the counters to Redis (see docs/adr/0003-api-errors-and-security.md).
  */
 @Module({
   imports: [

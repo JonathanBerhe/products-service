@@ -79,7 +79,7 @@ export class ProductsRepository implements IProductsRepository {
 
   /**
    * One conditional UPDATE: MySQL locks the row and evaluates the bounds atomically, so
-   * concurrent orders never oversell and no update is lost (ADR 0005).
+   * concurrent orders never oversell and no update is lost (ADR 0002).
    */
   @Traced()
   async adjustStock(id: number, delta: number): Promise<StockAdjustmentResult> {

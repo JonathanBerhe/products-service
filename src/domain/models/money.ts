@@ -1,6 +1,6 @@
 /**
  * Money is a decimal string that fits DECIMAL(12,2): up to 10 integer and 2 fraction digits.
- * A string keeps the exact value. A binary float cannot (ADR 0009).
+ * A string keeps the exact value. A binary float cannot (ADR 0002).
  */
 export const MONEY_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 export const MAX_PRICE = '9999999999.99';

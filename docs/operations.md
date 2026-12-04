@@ -62,14 +62,14 @@ The API is stateless. You can run as many containers as the database accepts, be
 
 - Connections: each container opens up to `DB_POOL_MAX` connections. Keep `containers x DB_POOL_MAX` below the MySQL `max_connections`, with room for migrations and administration.
 - Pool size: a small pool is faster than a large one. Start with 10 per container. If `db_pool_pending_acquires` stays above 0 while the database has spare CPU, raise it.
-- Rate limit: the counters live in each process. With N containers, a client can send up to N times `RATE_LIMIT_MAX` per window. For an exact global limit, use the Redis storage of `@nestjs/throttler`, or limit at the gateway. See [ADR 0008](adr/0008-rate-limiting.md).
+- Rate limit: the counters live in each process. With N containers, a client can send up to N times `RATE_LIMIT_MAX` per window. For an exact global limit, use the Redis storage of `@nestjs/throttler`, or limit at the gateway. See [ADR 0003](adr/0003-api-errors-and-security.md).
 - Reads: if reads dominate, add MySQL read replicas and the `replication` option of Sequelize. The stock update keeps its read in the write transaction, so it never reads stale data.
-- Deep pages: OFFSET pagination reads and discards every skipped row. The API caps `page` at 10,000 and `limit` at 100. For full exports, add keyset (cursor) pagination on `(createdAt, id)`. See [ADR 0010](adr/0010-offset-pagination.md).
+- Deep pages: OFFSET pagination reads and discards every skipped row. The API caps `page` at 10,000 and `limit` at 100. For full exports, add keyset (cursor) pagination on `(createdAt, id)`. See [ADR 0002](adr/0002-data-and-stock-updates.md).
 - Hot products: all orders for one product lock the same row for the duration of one short `UPDATE`. That handles thousands of changes per second. Above that, shard the stock into several rows per product.
 
 ### Measured capacity
 
-`npm run test:load` sends a mix of reads, stock deltas on 10 hot products, and create, read and delete cycles. `LOAD_SCALE` multiplies the arrival rates. See [test/load/products.load.ts](../test/load/products.load.ts) and [ADR 0014](adr/0014-load-testing-with-k6.md).
+`npm run test:load` sends a mix of reads, stock deltas on 10 hot products, and create, read and delete cycles. `LOAD_SCALE` multiplies the arrival rates. See [test/load/products.load.ts](../test/load/products.load.ts) and [ADR 0005](adr/0005-testing.md).
 
 These results come from one laptop (Apple M5 Pro, Docker Desktop with 18 CPUs). The API container had a limit of 1 CPU and `DB_POOL_MAX=10`. MySQL ran on the same machine, with tracing off. Use the numbers to compare runs, not to size production.
 

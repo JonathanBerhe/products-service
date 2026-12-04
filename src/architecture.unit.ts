@@ -3,7 +3,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Fitness test of the layered structure (ADR 0015). Each layer imports only the layers listed
+ * Fitness test of the layered structure (ADR 0001). Each layer imports only the layers listed
  * here. Nest modules (`*.module.ts`) and the root files are wiring, so they can import any layer.
  */
 const ALLOWED_IMPORTS = {

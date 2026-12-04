@@ -19,7 +19,7 @@ The service owns the `products` table and nothing else. Other services read and 
 
 ## Layers
 
-The code has four layers. Each layer is a folder of `src/`, with one folder per feature inside it. [ADR 0015](adr/0015-layered-structure.md) records the decision.
+The code has four layers. Each layer is a folder of `src/`, with one folder per feature inside it. [ADR 0001](adr/0001-code-structure.md) records the decision.
 
 ```mermaid
 flowchart TB
@@ -103,7 +103,7 @@ SET stock = stock + :delta, updatedAt = :now
 WHERE id = :id AND stock >= -:delta;
 ```
 
-InnoDB locks the row, evaluates the condition and writes the new value as one operation. Two orders for the last unit cannot both succeed, and no update is lost. If the statement changes no row, the repository reads the row in the same transaction to tell "not found" from "not enough stock". The integration suite runs 25 parallel orders against a stock of 10 and asserts exactly 10 successes and a final stock of 0. See [ADR 0005](adr/0005-atomic-stock-updates.md).
+InnoDB locks the row, evaluates the condition and writes the new value as one operation. Two orders for the last unit cannot both succeed, and no update is lost. If the statement changes no row, the repository reads the row in the same transaction to tell "not found" from "not enough stock". The integration suite runs 25 parallel orders against a stock of 10 and asserts exactly 10 successes and a final stock of 0. See [ADR 0002](adr/0002-data-and-stock-updates.md).
 
 ## Data model
 
@@ -147,6 +147,6 @@ The import order in `AppModule` is the order of the global guards: rate limit, a
 
 ## Startup and shutdown
 
-At startup, the service first makes sure that the configuration is valid. If a variable is invalid, the process exits with a list of the problems. Sequelize then connects, with retries. The schema is never changed at startup: a separate `migrate` container applies the migrations with a user that has DDL rights (see [ADR 0004](adr/0004-schema-migrations-with-umzug.md)).
+At startup, the service first makes sure that the configuration is valid. If a variable is invalid, the process exits with a list of the problems. Sequelize then connects, with retries. The schema is never changed at startup: a separate `migrate` container applies the migrations with a user that has DDL rights (see [ADR 0002](adr/0002-data-and-stock-updates.md)).
 
 On `SIGTERM`, Terminus switches `/health/ready` to "shutting down" for `SHUTDOWN_GRACE_MS`. The load balancer stops sending traffic, Nest closes the HTTP server and finishes requests in progress, and Sequelize closes the pool. The OpenTelemetry SDK then sends the last spans.
