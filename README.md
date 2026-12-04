@@ -11,13 +11,14 @@ Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container
 - Request validation with `class-validator`: one clear message per invalid field, unknown fields refused.
 - Errors as RFC 9457 Problem Details (`application/problem+json`) with a stable `code` member.
 - OAuth 2.0 resource server: RS256 JWT access tokens, scopes `products:read` and `products:write`.
-- OpenAPI 3 document and Swagger UI, generated from the code. CI fails when the committed document is out of date.
+- OpenAPI 3 document and Swagger UI, generated from the code. If the committed document is out of date, CI fails.
 - Structured JSON logs (pino) with request ids, Prometheus metrics, OpenTelemetry traces.
 - Health probes (liveness, readiness), graceful shutdown.
 - Rate limiting, security headers (Helmet), strict CORS, body size limit, least-privilege database users, TLS to MySQL.
 - Schema migrations with Umzug. The application never changes the schema at startup.
 - Distroless, non-root, read-only container image that keeps only the files the service loads: about 200 MB unpacked and 60 MB to download, of which 22 MB are application files.
 - Three test layers: 149 unit tests, 65 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image.
+- A k6 load test with an open traffic model, and a measured local baseline: see [measured capacity](docs/operations.md#measured-capacity).
 
 ## Quick start
 
@@ -65,7 +66,11 @@ To also start Prometheus, Grafana and Jaeger, run:
 npm run stack:up:observability
 ```
 
-Then open Grafana at http://localhost:3001 (dashboard "Products Service") and Jaeger at http://localhost:16686.
+Then open Jaeger at http://localhost:16686 and Grafana at http://localhost:3001 (dashboard "Products Service").
+
+The screenshot shows the dashboard during a k6 load test at twice the base rate (`LOAD_SCALE=2 npm run test:load`), with a peak of about 630 requests per second. No request failed, and the API used at most 62% of its one CPU. For the k6 results of each run and the saturation point, see [measured capacity](docs/operations.md#measured-capacity).
+
+![Grafana dashboard of the service during a k6 load test: request rate by route, latency percentiles, connection pool, event loop lag, memory and CPU](docs/images/grafana-load-test.png)
 
 To stop everything, run `npm run stack:down`. To also delete the data volumes, run `npm run stack:reset`.
 
@@ -196,6 +201,7 @@ Useful commands:
 | `npm run build:standalone` | Build `build/` as the image build stage does: the tsc output and only the dependency files it loads. Only the image proves that the trace is complete. |
 | `npm run test:e2e`         | E2E tests against a running instance, for example the image started by `npm run stack:up`.                                                             |
 | `npm run test:e2e:tracing` | Restart the API container with tracing on, then run the same e2e tests.                                                                                |
+| `npm run test:load`        | k6 load test against the running image. `LOAD_SCALE=2` doubles the arrival rates. See [measured capacity](docs/operations.md#measured-capacity).       |
 
 Git hooks (Husky) format and lint staged files, and commitlint enforces [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -215,7 +221,7 @@ src/
   health/  metrics/        probes and Prometheus endpoint
   logging/  security/      pino logger, rate limiting
   telemetry/               flushes traces at shutdown
-test/                      integration tests (test/integration), e2e tests (test/e2e), shared setup
+test/                      integration (test/integration), e2e (test/e2e) and load (test/load) tests, shared setup
 scripts/                   setup, dev keys, dev tokens, standalone build
 docker/                    MySQL init script, Prometheus, Grafana
 docs/                      tutorial, architecture, operations, security, ADRs, OpenAPI

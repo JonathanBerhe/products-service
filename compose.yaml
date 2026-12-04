@@ -137,6 +137,21 @@ services:
     # 16686: UI. 4318: OTLP/HTTP receiver, reachable only inside the Compose network.
     ports: ['127.0.0.1:16686:16686']
 
+  # ---- Load test (profile "load"): npm run test:load -------------------------------------
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    command: ['run', '/scripts/products.load.ts']
+    environment:
+      BASE_URL: http://api:3000
+      K6_TOKEN: ${K6_TOKEN:-}
+      LOAD_SCALE: ${LOAD_SCALE:-1}
+    volumes:
+      - ./test/load:/scripts:ro
+    # No depends_on: `npm run test:load` starts the API with the rate limit lifted, and a
+    # dependency would recreate it with the default limit before the load starts.
+
 secrets:
   jwt_public_key:
     file: ./.dev/keys/jwt-public.pem

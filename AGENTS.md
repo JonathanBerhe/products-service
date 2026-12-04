@@ -17,6 +17,7 @@ Guide for coding agents and new contributors. Read it before you change the code
 | Unit tests                                          | `npm test`                                                              |
 | Integration tests (Docker must run)                 | `npm run test:integration`                                              |
 | E2E tests (after `npm run stack:up`)                | `npm run test:e2e`, then `npm run test:e2e:tracing`                     |
+| Load test with k6 (after `npm run stack:up`)        | `npm run test:load` (`LOAD_SCALE=2` doubles the arrival rates)          |
 | Unit and integration tests with coverage thresholds | `npm run test:cov`                                                      |
 | Lint, types, format                                 | `npm run lint`, `npm run typecheck`, `npm run format`                   |
 | After an API change                                 | `npm run openapi:generate`, then commit `docs/openapi.json`             |
@@ -60,4 +61,5 @@ Before you finish a change, run `npm run lint`, `npm run typecheck` and `npm run
 | `test/setup/`                    | Testcontainers MySQL and the test environment.                                        |
 | `test/integration/`              | Integration tests against MySQL in Testcontainers (`npm run test:integration`).       |
 | `test/e2e/`                      | E2E tests against the running Docker image (`npm run test:e2e`).                      |
+| `test/load/`                     | k6 load test against the running Docker image (`npm run test:load`).                  |
 | `docs/adr/`                      | Architecture decisions. Add one for each significant choice.                          |

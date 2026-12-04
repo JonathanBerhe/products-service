@@ -104,6 +104,10 @@ Grafana provisions the dashboard from [docker/grafana/dashboards/products-servic
 - Database: pool connections by state, pending acquires.
 - Runtime: event loop lag, memory, CPU.
 
+The screenshot shows the dashboard during `LOAD_SCALE=2 npm run test:load`. For the numbers of each run, see [measured capacity](operations.md#measured-capacity).
+
+![Grafana dashboard of the service during a k6 load test](images/grafana-load-test.png)
+
 ## Alerts
 
 Prometheus loads the rules from [docker/prometheus/rules/products-service.yml](../docker/prometheus/rules/products-service.yml). They page on symptoms that users feel, not on causes. Each alert links to its section of the [runbook](operations.md#alert-runbook).

@@ -207,7 +207,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(rate(http_server_request_duration_seconds_count{job=\"products-service\",route!~\"/health/.*|/metrics\",status_code=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_request_duration_seconds_count{job=\"products-service\",route!~\"/health/.*|/metrics\"}[$__rate_interval]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{job=\"products-service\",route!~\"/health/.*|/metrics\",status_code=~\"5..\"}[$__rate_interval])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job=\"products-service\",route!~\"/health/.*|/metrics\"}[$__rate_interval]))",
           "legendFormat": "",
           "instant": false
         }
@@ -370,8 +370,8 @@
           "values": false
         },
         "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto"
+        "graphMode": "none",
+        "textMode": "name"
       },
       "targets": [
         {

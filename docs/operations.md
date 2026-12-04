@@ -67,6 +67,28 @@ The API is stateless. You can run as many containers as the database accepts, be
 - Deep pages: OFFSET pagination reads and discards every skipped row. The API caps `page` at 10,000 and `limit` at 100. For full exports, add keyset (cursor) pagination on `(createdAt, id)`. See [ADR 0010](adr/0010-offset-pagination.md).
 - Hot products: all orders for one product lock the same row for the duration of one short `UPDATE`. That handles thousands of changes per second. Above that, shard the stock into several rows per product.
 
+### Measured capacity
+
+`npm run test:load` sends a mix of reads, stock deltas on 10 hot products, and create, read and delete cycles. `LOAD_SCALE` multiplies the arrival rates. See [test/load/products.load.ts](../test/load/products.load.ts) and [ADR 0014](adr/0014-load-testing-with-k6.md).
+
+These results come from one laptop (Apple M5 Pro, Docker Desktop with 18 CPUs). The API container had a limit of 1 CPU and `DB_POOL_MAX=10`. MySQL ran on the same machine, with tracing off. Use the numbers to compare runs, not to size production.
+
+| Run            | Peak target | Requests | Failed | p95    | p99     | Result                                   |
+| -------------- | ----------- | -------- | ------ | ------ | ------- | ---------------------------------------- |
+| `LOAD_SCALE=1` | 315 req/s   | 39,122   | 0      | 2.9 ms | 4.8 ms  | Pass                                     |
+| `LOAD_SCALE=2` | 630 req/s   | 77,822   | 0      | 2.9 ms | 11.7 ms | Pass                                     |
+| `LOAD_SCALE=4` | 1,260 req/s | 123,429  | 0      | 871 ms | 981 ms  | Fail: p95, and 31,682 dropped iterations |
+
+At `LOAD_SCALE=4`, the API served about 890 requests per second at its peak, and it ran out of CPU. The Prometheus metrics of that run show:
+
+- API CPU: 0.99 of the 1.0 limit (0.27 at `LOAD_SCALE=1`, 0.62 at `LOAD_SCALE=2`).
+- Pool: 10 of 10 connections in use, and up to 831 requests that waited for a connection.
+- Event loop lag p99: 76 ms (12 ms at `LOAD_SCALE=1`, 15 ms at `LOAD_SCALE=2`).
+- p95 latency: about 980 ms on every route. The time went into queues, not into one slow query.
+- Errors: none. No 5xx response and no pool timeout.
+
+CPU is the first limit. To serve more traffic, add CPU or containers first. If `db_pool_pending_acquires` stays above 0 while the API has spare CPU, raise `DB_POOL_MAX`.
+
 ## Configuration in production
 
 - Set `NODE_ENV=production`, `LOG_FORMAT=json` and `TRUST_PROXY` to the hop count or subnets of your load balancer.
