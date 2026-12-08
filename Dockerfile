@@ -23,7 +23,7 @@ RUN npm run build:standalone
 # ---- 3. Runtime: Chainguard Node on Wolfi, non-root, no package manager ------------------
 # Chainguard rebuilds this Wolfi image every day, so security fixes arrive sooner than in
 # distroless. The free plan has only the `latest` tag, so the digest pins the image.
-FROM cgr.dev/chainguard/node:latest@sha256:e928b3bf38b886c2e9db6e31e592372f26b29a15558c259dc57d94b8fce06d0b AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:b294512285f1dac39e1d3413a223dc9e01567d6832ea8a22193a2ac3b0d1e37f AS runtime
 
 ARG APP_VERSION=1.0.0
 LABEL org.opencontainers.image.title="products-service" \

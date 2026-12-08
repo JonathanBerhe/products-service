@@ -113,7 +113,7 @@ services:
     depends_on: [api]
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     profiles: [observability]
     environment:
       GF_SECURITY_ADMIN_USER: admin

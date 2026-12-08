@@ -40,8 +40,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@nestjs/authentication": "^0.1.8",
-    "@nestjs/authorization": "^0.1.4",
+    "@nestjs/authentication": "^1.0.0",
+    "@nestjs/authorization": "^1.0.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
@@ -103,6 +103,9 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.5"
+    },
     "sequelize": {
       "uuid": "^11.1.1"
     }
