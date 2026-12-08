@@ -10,7 +10,7 @@ flowchart LR
   lb --> api[products-service]
   idp[Identity provider] -. "issues tokens, publishes JWKS" .-> client
   api -. "fetches signing keys (JWKS)" .-> idp
-  api -- "SQL over TLS" --> db[(MySQL 8.4: ecommerce.products)]
+  api -- "SQL over TLS" --> db[(MySQL 26.10: ecommerce.products)]
   prom[Prometheus] -- "scrapes /metrics" --> api
   api -- "OTLP traces" --> otel[Jaeger or OTel collector]
 ```

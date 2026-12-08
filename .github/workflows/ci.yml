@@ -47,7 +47,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   integration:
-    name: Unit and integration tests on MySQL 8.4, with coverage
+    name: Unit and integration tests on MySQL 26.10, with coverage
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

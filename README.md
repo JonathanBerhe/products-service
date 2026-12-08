@@ -2,7 +2,7 @@
 
 The products microservice of an e-commerce platform. It stores the product catalog in MySQL and exposes a versioned REST API to create, list, read, update the stock of, and delete products.
 
-Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container, with Docker Compose for the local stack.
+Built with NestJS 12, Sequelize 6 and MySQL 26.10. It runs in one Docker container, with Docker Compose for the local stack.
 
 ## Features
 
@@ -17,7 +17,7 @@ Built with NestJS 12, Sequelize 6 and MySQL 8.4. It runs in one Docker container
 - Rate limiting, security headers (Helmet), strict CORS, body size limit, least-privilege database users, TLS to MySQL.
 - Schema migrations with Umzug. The application never changes the schema at startup.
 - Minimal Chainguard container image (Wolfi, Node.js 26), non-root and read-only, that keeps only the dependency files the service loads: about 290 MB unpacked and 70 MB to download, of which 22 MB are application files.
-- Three test layers: 115 unit tests, 53 integration tests against a real MySQL 8.4 in Testcontainers, and 11 e2e tests against the running Docker image. A unit test does not repeat what an integration test already proves.
+- Three test layers: 115 unit tests, 53 integration tests against a real MySQL 26.10 in Testcontainers, and 11 e2e tests against the running Docker image. A unit test does not repeat what an integration test already proves.
 - A k6 load test with an open traffic model, and a measured local baseline: see [measured capacity](docs/operations.md#measured-capacity).
 
 ## Quick start
@@ -191,7 +191,7 @@ Useful commands:
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm run setup`            | Create `.env` and the development key pair. With `-- --new-keys`, replace the key pair.                                                                |
 | `npm test`                 | Unit tests (no Docker needed).                                                                                                                         |
-| `npm run test:integration` | Integration tests. Starts MySQL 8.4 with Testcontainers, so Docker must run.                                                                           |
+| `npm run test:integration` | Integration tests. Starts MySQL 26.10 with Testcontainers, so Docker must run.                                                                         |
 | `npm run test:cov`         | Unit and integration tests with merged coverage and thresholds.                                                                                        |
 | `npm run lint`             | oxlint with type-aware rules.                                                                                                                          |
 | `npm run typecheck`        | TypeScript, no output.                                                                                                                                 |

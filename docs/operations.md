@@ -94,6 +94,8 @@ CPU is the first limit. To serve more traffic, add CPU or containers first. If `
 - Set `NODE_ENV=production`, `LOG_FORMAT=json` and `TRUST_PROXY` to the hop count or subnets of your load balancer.
 - Set `AUTH_JWKS_URI`, `AUTH_JWT_ISSUER` and `AUTH_JWT_AUDIENCE` to the values of your identity provider.
 - Set `DB_SSL_MODE=verify` and `DB_SSL_CA_FILE` to the CA of your MySQL server.
+- The stack runs the newest MySQL release, 26.10. It is an Innovation release, which gets fixes only until the next release. Update MySQL when Dependabot proposes a new version. For a long support window, run the LTS line 9.7 instead.
+- MySQL 26.10 refuses to open an 8.4 database. Start the database on 9.7 once, so that it upgrades, then on 26.10. This also applies to the local volume of the Compose stack. To start empty instead, run `npm run stack:reset`, which deletes the local data.
 - Use two database users: the API user with `SELECT, INSERT, UPDATE, DELETE`, and the migration user with DDL rights. [docker/mysql/initdb/01-create-users.sh](../docker/mysql/initdb/01-create-users.sh) shows the grants.
 - If the API is public and you publish the documentation elsewhere, set `SWAGGER_ENABLED=false`.
 - Block `/metrics` at the edge. Only Prometheus needs it.

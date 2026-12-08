@@ -7,7 +7,7 @@ import { createMigrator } from '../../src/infrastructure/db/migrator.js';
 import { buildSequelizeOptions } from '../../src/infrastructure/db/sequelize-options.js';
 
 /** Same image as compose.yaml, so the tests run against the production database version. */
-const MYSQL_IMAGE = 'mysql:8.4.13';
+const MYSQL_IMAGE = 'mysql:26.10.0';
 
 export interface IntegrationDatabase {
   host: string;
