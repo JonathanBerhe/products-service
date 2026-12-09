@@ -99,10 +99,10 @@ describe(`E2E test against ${BASE_URL}`, () => {
       }
     });
 
-    it('creates a product: 201, a Location header and an exact decimal price', () => {
+    it('creates a product: 201, a Location header and the price converted back from cents', () => {
       expect(created.status).toBe(201);
       expect(location).toMatch(/^\/api\/v1\/products\/\d+$/);
-      expect(created.body).toMatchObject({ productToken, price: '9.90', stock: 5 });
+      expect(created.body).toMatchObject({ productToken, price: 9.9, stock: 5 });
     });
 
     it('reads the created product', async () => {

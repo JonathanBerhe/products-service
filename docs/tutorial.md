@@ -47,7 +47,7 @@ The `dev:token` script signs tokens with the local key pair. In production, the 
 
 ## 3. Create a product
 
-Send `productToken`, `name`, `price` and `stock`. The `productToken` is your unique business key, for example a SKU. The price can be a JSON number or a decimal string.
+Send `productToken`, `name`, `price` and `stock`. The `productToken` is your unique business key, for example a SKU. The price is a JSON number with up to 2 decimal places.
 
 ```bash
 curl -s -i -X POST http://localhost:3000/api/v1/products \
@@ -65,24 +65,24 @@ Content-Type: application/json; charset=utf-8
   "id": 1,
   "productToken": "MS-WL-002",
   "name": "Wireless Mouse",
-  "price": "24.99",
+  "price": 24.99,
   "stock": 340,
   "createdAt": "2026-12-04T11:32:25.607Z",
   "updatedAt": "2026-12-04T11:32:25.607Z"
 }
 ```
 
-The response always returns the price as a string with 2 decimal places. A JSON number cannot hold most prices exactly, a decimal string can.
+The service stores the price as an integer number of cents (2499). It converts the JSON number through its decimal text, never with float arithmetic, and returns a JSON number again. A JSON number drops trailing zeros, so 89.90 comes back as 89.9.
 
 Create two more products for the next steps:
 
 ```bash
 curl -s -X POST http://localhost:3000/api/v1/products \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"productToken":"KB-MECH-001","name":"Mechanical Keyboard","price":"89.90","stock":120}'
+  -d '{"productToken":"KB-MECH-001","name":"Mechanical Keyboard","price":89.90,"stock":120}'
 curl -s -X POST http://localhost:3000/api/v1/products \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"productToken":"MN-27-4K","name":"27-inch 4K Monitor","price":"329.00","stock":45}'
+  -d '{"productToken":"MN-27-4K","name":"27-inch 4K Monitor","price":329.00,"stock":45}'
 ```
 
 ## 4. List products
@@ -101,7 +101,7 @@ curl -s "http://localhost:3000/api/v1/products?page=1&limit=2&sortBy=price&order
       "id": 1,
       "productToken": "MS-WL-002",
       "name": "Wireless Mouse",
-      "price": "24.99",
+      "price": 24.99,
       "stock": 340,
       "createdAt": "2026-12-04T11:32:25.607Z",
       "updatedAt": "2026-12-04T11:32:25.607Z"
@@ -110,7 +110,7 @@ curl -s "http://localhost:3000/api/v1/products?page=1&limit=2&sortBy=price&order
       "id": 2,
       "productToken": "KB-MECH-001",
       "name": "Mechanical Keyboard",
-      "price": "89.90",
+      "price": 89.9,
       "stock": 120,
       "createdAt": "2026-12-04T11:32:25.630Z",
       "updatedAt": "2026-12-04T11:32:25.630Z"
@@ -140,7 +140,7 @@ curl -s http://localhost:3000/api/v1/products/1 -H "Authorization: Bearer $READ_
   "id": 1,
   "productToken": "MS-WL-002",
   "name": "Wireless Mouse",
-  "price": "24.99",
+  "price": 24.99,
   "stock": 340,
   "createdAt": "2026-12-04T11:32:25.607Z",
   "updatedAt": "2026-12-04T11:32:25.607Z"
@@ -167,7 +167,7 @@ curl -s -X PATCH http://localhost:3000/api/v1/products/1/stock \
   "id": 1,
   "productToken": "MS-WL-002",
   "name": "Wireless Mouse",
-  "price": "24.99",
+  "price": 24.99,
   "stock": 337,
   "createdAt": "2026-12-04T11:32:25.607Z",
   "updatedAt": "2026-12-04T11:32:25.688Z"
@@ -187,7 +187,7 @@ curl -s -X PATCH http://localhost:3000/api/v1/products/1/stock \
   "id": 1,
   "productToken": "MS-WL-002",
   "name": "Wireless Mouse",
-  "price": "24.99",
+  "price": 24.99,
   "stock": 500,
   "createdAt": "2026-12-04T11:32:25.607Z",
   "updatedAt": "2026-12-04T11:32:25.705Z"
@@ -272,14 +272,14 @@ curl -s -X POST http://localhost:3000/api/v1/products \
     { "field": "name", "message": "name must be longer than or equal to 1 characters" },
     {
       "field": "price",
-      "message": "price must be a decimal number >= 0 with at most 2 decimal places, for example 24.99"
+      "message": "price must be a number >= 0 with at most 2 decimal places, for example 24.99"
     },
     { "field": "stock", "message": "stock must not be less than 0" }
   ]
 }
 ```
 
-A price with 3 decimals is refused, never rounded. Unknown fields are refused too, so a typo never goes unnoticed.
+A price with 3 decimals is refused, never rounded. A price sent as a string is refused too. Unknown fields are refused too, so a typo never goes unnoticed.
 
 A second product with the same `productToken` gives 409:
 

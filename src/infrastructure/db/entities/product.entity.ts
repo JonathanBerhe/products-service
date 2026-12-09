@@ -37,8 +37,15 @@ export class ProductEntity extends Model<Product, ProductCreationAttributes> imp
   declare name: string;
 
   @AllowNull(false)
-  @Column(DataType.DECIMAL(12, 2))
-  declare price: string;
+  @Column({
+    type: DataType.BIGINT,
+    // The MySQL driver returns BIGINT as text. Every price fits a safe integer, so Number() is exact.
+    get(this: ProductEntity): number {
+      const value: unknown = this.getDataValue('priceCents');
+      return Number(value);
+    },
+  })
+  declare priceCents: number;
 
   @AllowNull(false)
   @Default(0)

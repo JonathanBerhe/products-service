@@ -105,7 +105,8 @@ function createProducts(prefix: string, count: number, stock: number): number[] 
         body: JSON.stringify({
           productToken: `${prefix}${n}`,
           name: `Load test product ${n}`,
-          price: `${(n % 500) + 1}.99`,
+          // Parsed from text, so the client sends exactly x.99 and no float sum.
+          price: Number(`${(n % 500) + 1}.99`),
           stock,
         }),
         params: params('POST /api/v1/products'),

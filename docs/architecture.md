@@ -107,21 +107,21 @@ InnoDB locks the row, evaluates the condition and writes the new value as one op
 
 ## Data model
 
-The `products` table, as created by the migration:
+The `products` table, as the migrations leave it:
 
-| Column         | Type                                                | Rules                                                 |
-| -------------- | --------------------------------------------------- | ----------------------------------------------------- |
-| `id`           | `INT UNSIGNED AUTO_INCREMENT`                       | Primary key.                                          |
-| `productToken` | `VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin` | Unique (`uq_products_product_token`). Case-sensitive. |
-| `name`         | `VARCHAR(255)` utf8mb4                              | Not null.                                             |
-| `price`        | `DECIMAL(12,2)`                                     | Not null. `CHECK (price >= 0)`.                       |
-| `stock`        | `INT`                                               | Not null, default 0. `CHECK (stock >= 0)`.            |
-| `createdAt`    | `DATETIME(3)`                                       | Set on insert, UTC.                                   |
-| `updatedAt`    | `DATETIME(3)`                                       | Set on every update, UTC.                             |
+| Column         | Type                                                | Rules                                                    |
+| -------------- | --------------------------------------------------- | -------------------------------------------------------- |
+| `id`           | `INT UNSIGNED AUTO_INCREMENT`                       | Primary key.                                             |
+| `productToken` | `VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin` | Unique (`uq_products_product_token`). Case-sensitive.    |
+| `name`         | `VARCHAR(255)` utf8mb4                              | Not null.                                                |
+| `priceCents`   | `BIGINT`                                            | Not null. Integer cents. `CHECK` from 0 to 999999999999. |
+| `stock`        | `INT`                                               | Not null, default 0. `CHECK (stock >= 0)`.               |
+| `createdAt`    | `DATETIME(3)`                                       | Set on insert, UTC.                                      |
+| `updatedAt`    | `DATETIME(3)`                                       | Set on every update, UTC.                                |
 
-The indexes `idx_products_created_at`, `idx_products_name` and `idx_products_price` serve the sortable columns of the list endpoint. The column names keep the camelCase of the specification.
+The indexes `idx_products_created_at`, `idx_products_name` and `idx_products_price_cents` serve the sortable columns of the list endpoint. The column names keep the camelCase of the specification.
 
-The database enforces the invariants too (unique token, non-negative stock and price). If a bug in the API or a manual SQL statement breaks a rule, the database refuses the write.
+The database enforces the invariants too (unique token, non-negative stock, a price within its range). If a bug in the API or a manual SQL statement breaks a rule, the database refuses the write.
 
 ## Modules
 

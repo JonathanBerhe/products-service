@@ -18,7 +18,7 @@ const product = (overrides: Partial<Product> = {}): Product => ({
   id: 1,
   productToken: 'MS-WL-002',
   name: 'Wireless Mouse',
-  price: '24.99',
+  priceCents: 2499,
   stock: 10,
   createdAt: new Date('2026-12-04T10:00:00.000Z'),
   updatedAt: new Date('2026-12-04T10:00:00.000Z'),
@@ -58,7 +58,12 @@ describe('ProductsService', () => {
   });
 
   describe('create', () => {
-    const input = { productToken: 'MS-WL-002', name: 'Wireless Mouse', price: '24.99', stock: 10 };
+    const input = {
+      productToken: 'MS-WL-002',
+      name: 'Wireless Mouse',
+      priceCents: 2499,
+      stock: 10,
+    };
 
     it('stores the product and counts it', async () => {
       repository.create.mockResolvedValue(product());

@@ -17,7 +17,7 @@ const db: DatabaseConfig = {
 };
 
 describe('buildSequelizeOptions', () => {
-  it('connects in UTC, keeps decimals exact and sizes the pool', () => {
+  it('connects in UTC and sizes the pool', () => {
     const options = buildSequelizeOptions(db);
     expect(options).toMatchObject({
       dialect: 'mysql',
@@ -29,7 +29,6 @@ describe('buildSequelizeOptions', () => {
       pool: { min: 0, max: 10, acquire: 10_000, idle: 10_000 },
       logging: false,
     });
-    expect(options.dialectOptions).toMatchObject({ decimalNumbers: false });
   });
 
   it('uses other credentials when asked (migrations)', () => {

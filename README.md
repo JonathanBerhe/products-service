@@ -98,14 +98,14 @@ The list endpoint takes these query parameters:
 - `order`: `desc` (default) or `asc`.
 - `productToken`: exact match on the business key.
 
-A product looks like this. The price is an exact decimal string.
+A product looks like this. The price is a JSON number with up to 2 decimal places. Inside, the service stores it as an integer number of cents.
 
 ```json
 {
   "id": 1,
   "productToken": "MS-WL-002",
   "name": "Wireless Mouse",
-  "price": "24.99",
+  "price": 24.99,
   "stock": 340,
   "createdAt": "2026-12-04T11:32:25.607Z",
   "updatedAt": "2026-12-04T11:32:25.607Z"

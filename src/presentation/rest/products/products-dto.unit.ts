@@ -44,7 +44,7 @@ describe('CreateProductDto', () => {
     expect(dto).toEqual({
       productToken: 'MS-WL-002',
       name: 'Wireless Mouse',
-      price: '24.90',
+      price: 24.9,
       stock: 340,
     });
   });
@@ -74,6 +74,7 @@ describe('CreateProductDto', () => {
     [{ name: 'bad\u0000name' }, 'name', 'name cannot contain control characters'],
     [{ price: 19.999 }, 'price', expect.stringContaining('at most 2 decimal places')],
     [{ price: -1 }, 'price', expect.stringContaining('>= 0')],
+    [{ price: '24.99' }, 'price', 'price must be a number'],
     [{ stock: -1 }, 'stock', 'stock must not be less than 0'],
     [{ stock: 1.5 }, 'stock', 'stock must be an integer number'],
     [{ stock: '10' }, 'stock', 'stock must be an integer number'],

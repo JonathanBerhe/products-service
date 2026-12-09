@@ -31,7 +31,7 @@ describe('Products API', () => {
       await createProduct({
         productToken: `${prefix}-${padded}`,
         name: `Product ${padded}`,
-        price: `${i}.50`,
+        price: i + 0.5,
         stock: i,
       }).expect(201);
     }
@@ -63,7 +63,7 @@ describe('Products API', () => {
       id: 1,
       productToken: 'MS-WL-002',
       name: 'Wireless Mouse',
-      price: '24.99',
+      price: 24.99,
       stock: 340,
       createdAt: expect.stringMatching(ISO_DATE),
       updatedAt: expect.stringMatching(ISO_DATE),
@@ -95,17 +95,29 @@ describe('Products API', () => {
   });
 
   describe('POST /api/v1/products', () => {
-    it('stores the price as an exact decimal and trims the name', async () => {
+    it('stores the price as integer cents and trims the name', async () => {
+      // 4.35 * 100 is 434.99999999999994 in float arithmetic. The service must store 435.
       const response = await createProduct({
         productToken: 'P-1',
         name: '  Spaced  ',
-        price: '0.1',
+        price: 4.35,
         stock: 0,
       }).expect(201);
-      expect(response.body).toMatchObject({ name: 'Spaced', price: '0.10', stock: 0 });
+      expect(response.body).toMatchObject({ name: 'Spaced', price: 4.35, stock: 0 });
 
-      const [rows] = await t.sequelize.query('SELECT price, name FROM products WHERE id = 1');
-      expect(rows).toEqual([{ price: '0.10', name: 'Spaced' }]);
+      // A raw query returns BIGINT as text. The entity getter turns it into a number.
+      const [rows] = await t.sequelize.query('SELECT priceCents, name FROM products WHERE id = 1');
+      expect(rows).toEqual([{ priceCents: '435', name: 'Spaced' }]);
+    });
+
+    it('refuses a price sent as a string', async () => {
+      const response = await createProduct({
+        productToken: 'P-2',
+        name: 'String price',
+        price: '24.99',
+        stock: 1,
+      }).expect(400);
+      expect(response.body.errors).toEqual([{ field: 'price', message: 'price must be a number' }]);
     });
 
     it('answers 409 PRODUCT_TOKEN_TAKEN for a duplicate productToken', async () => {
@@ -176,11 +188,10 @@ describe('Products API', () => {
       });
     });
 
-    it('sorts prices as numbers, not as text', async () => {
-      // As text, "10.50" sorts below "9.50". DECIMAL sorts it above.
+    it('sorts by price', async () => {
       await seed(10);
       const response = await listProducts({ sortBy: 'price', order: 'desc', limit: 2 }).expect(200);
-      expect(response.body.data.map((p: { price: string }) => p.price)).toEqual(['10.50', '9.50']);
+      expect(response.body.data.map((p: { price: number }) => p.price)).toEqual([10.5, 9.5]);
     });
 
     it('lists the newest products first by default', async () => {

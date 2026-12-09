@@ -5,8 +5,8 @@ export interface Product {
   readonly id: number;
   readonly productToken: string;
   readonly name: string;
-  /** Exact decimal as a string, for example "19.99". */
-  readonly price: string;
+  /** Integer number of cents, for example 1999 for 19.99. */
+  readonly priceCents: number;
   readonly stock: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;

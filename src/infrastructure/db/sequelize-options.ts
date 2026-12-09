@@ -53,8 +53,6 @@ export function buildSequelizeOptions(
     dialectOptions: {
       ...tlsOptions(db.ssl),
       connectTimeout: CONNECT_TIMEOUT_MS,
-      // Keep DECIMAL columns as strings: JavaScript numbers cannot hold every decimal exactly.
-      decimalNumbers: false,
       supportBigNumbers: true,
       bigNumberStrings: true,
     },

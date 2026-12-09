@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Page } from '../../../domain/models/page.model.js';
 import type { Product } from '../../../domain/models/product.model.js';
+import { centsToDecimal } from '../../http/money.js';
 import { buildPageMeta, PageMetaDto } from '../../http/pagination/page-meta.dto.js';
 
 export class ProductResponseDto {
@@ -14,12 +15,12 @@ export class ProductResponseDto {
   name: string;
 
   @ApiProperty({
-    example: '24.99',
-    type: 'string',
-    format: 'decimal',
-    description: 'Exact decimal with 2 decimal places.',
+    example: 24.99,
+    type: 'number',
+    description:
+      'Unit price as a JSON number with up to 2 decimal places, converted from the integer cents that the service stores. 89.90 shows as 89.9.',
   })
-  price: string;
+  price: number;
 
   @ApiProperty({ example: 340 })
   stock: number;
@@ -35,7 +36,7 @@ export class ProductResponseDto {
       id: record.id,
       productToken: record.productToken,
       name: record.name,
-      price: record.price,
+      price: centsToDecimal(record.priceCents),
       stock: record.stock,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),

@@ -24,6 +24,7 @@ import type { Response } from 'express';
 import { ProductsService } from '../../../application/products/products.service.js';
 import type { StockChange } from '../../../domain/models/product.model.js';
 import { API_PREFIX } from '../../http/configure-app.js';
+import { decimalToCents } from '../../http/money.js';
 import { ApiProblemResponses } from '../../http/openapi/api-problem-responses.decorator.js';
 import { ProductPolicy } from './product.policy.js';
 import {
@@ -63,7 +64,12 @@ export class ProductsController {
     @Body() body: CreateProductDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<ProductResponseDto> {
-    const product = await this.productsService.create(body);
+    const product = await this.productsService.create({
+      productToken: body.productToken,
+      name: body.name,
+      priceCents: decimalToCents(body.price),
+      stock: body.stock,
+    });
     response.location(`/${API_PREFIX}/v${API_VERSION}/${PRODUCTS_PATH}/${product.id}`);
     return ProductResponseDto.from(product);
   }

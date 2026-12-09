@@ -4,6 +4,7 @@ import {
   IsDefined,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
@@ -13,14 +14,15 @@ import {
   NotEquals,
   ValidateIf,
 } from 'class-validator';
-import { MAX_PRICE, MONEY_PATTERN, toMoneyString } from '../../../domain/models/money.js';
 import { SORT_ORDERS, type SortOrder } from '../../../domain/models/page.model.js';
 import {
   MAX_STOCK,
   PRODUCT_SORT_FIELDS,
   type ProductSortField,
 } from '../../../domain/models/product.model.js';
+import { MAX_PRICE } from '../../http/money.js';
 import { IsExclusiveWith } from '../../http/validation/is-exclusive-with.decorator.js';
+import { IsPrice } from '../../http/validation/is-price.decorator.js';
 
 export const PRODUCT_TOKEN_PATTERN = /^[A-Za-z0-9_-]+$/;
 const PRODUCT_TOKEN_MESSAGE = 'productToken can contain only letters, digits, "-" and "_"';
@@ -60,19 +62,18 @@ export class CreateProductDto {
   name: string;
 
   @ApiProperty({
-    description: `Unit price, at least 0 and at most ${MAX_PRICE}, with up to 2 decimal places. Send a JSON number or a decimal string. Responses always use a string, for example "24.99".`,
-    oneOf: [
-      { type: 'string', pattern: MONEY_PATTERN.source, example: '24.99' },
-      { type: 'number', minimum: 0, example: 24.99 },
-    ],
-    example: '24.99',
+    description: `Unit price as a JSON number, at least 0 and at most ${MAX_PRICE}, with up to 2 decimal places. A value with more decimals is refused, not rounded. The service stores the price as an integer number of cents.`,
+    type: 'number',
+    minimum: 0,
+    maximum: MAX_PRICE,
+    example: 24.99,
   })
-  @Transform(({ value }: { value: unknown }) => toMoneyString(value))
+  @IsPrice({
+    message: 'price must be a number >= 0 with at most 2 decimal places, for example 24.99',
+  })
+  @IsNumber({}, { message: 'price must be a number' })
   @IsDefined()
-  @Matches(MONEY_PATTERN, {
-    message: 'price must be a decimal number >= 0 with at most 2 decimal places, for example 24.99',
-  })
-  price: string;
+  price: number;
 
   @ApiProperty({ description: 'Units in stock.', example: 340, minimum: 0, maximum: MAX_STOCK })
   @Max(MAX_STOCK)

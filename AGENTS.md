@@ -30,7 +30,7 @@ The [README](README.md#development) lists every command. A change needs these:
 - Every error code goes into [docs/errors.md](docs/errors.md).
 - DTOs: put the basic type validator closest to the property (bottom), range and format rules above it. The pipe reports the first failure per field.
 - Schema changes: add a new migration in `src/infrastructure/db/migrations` and list it at the end of `index.ts`. Never edit an applied migration. Never turn on `synchronize`.
-- Money stays a decimal string end to end. Never convert a price to a JavaScript number.
+- Money is an integer number of cents inside the service (`priceCents`): the database, the entity, the domain and the services never hold a float. Only the presentation layer converts, with `parseCents()` at ingress and `centsToDecimal()` at egress (`src/presentation/http/money.ts`), through the decimal text, never with float arithmetic.
 - Configuration: add a variable to `src/config/env.validation.ts` (with its type and default), map it in `configuration.ts`, and document it in the README table and `.env.example`.
 - Every route needs `@Can(ProductPolicy, ...)` or `@Public()`. The authorization guard denies the others.
 - The image keeps only the dependency files that `@vercel/nft` traces from `dist/` (`scripts/build-standalone.ts`). If a dependency loads a module by a computed name, or reads its own files from disk, add it to `TRACE_ALSO` or `COPY_WHOLE` there, and run `npm run test:e2e` and `npm run test:e2e:tracing`. A local `build/` cannot prove the trace: inside the repository, Node also finds the packages that the trace left out.

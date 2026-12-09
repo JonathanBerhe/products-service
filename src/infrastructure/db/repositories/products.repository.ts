@@ -4,7 +4,11 @@ import { Op, UniqueConstraintError, literal, type WhereOptions } from 'sequelize
 import { Sequelize } from 'sequelize-typescript';
 import { DuplicateProductTokenError } from '../../../domain/errors/product.errors.js';
 import { toOffset, type Page } from '../../../domain/models/page.model.js';
-import { MAX_STOCK, type Product } from '../../../domain/models/product.model.js';
+import {
+  MAX_STOCK,
+  type Product,
+  type ProductSortField,
+} from '../../../domain/models/product.model.js';
 import type {
   IProductsRepository,
   NewProduct,
@@ -14,6 +18,13 @@ import type {
 import { Traced } from '../../../shared/tracing/traced.decorator.js';
 import { ProductEntity } from '../entities/product.entity.js';
 import { toProduct } from '../mappers/product.mapper.js';
+
+/** The column behind each sort field of the API. */
+const SORT_COLUMNS: Record<ProductSortField, keyof Product> = {
+  createdAt: 'createdAt',
+  name: 'name',
+  price: 'priceCents',
+};
 
 /** Sequelize implementation of {@link IProductsRepository}. It returns plain, frozen records. */
 @Injectable()
@@ -53,7 +64,7 @@ export class ProductsRepository implements IProductsRepository {
       where,
       // `id` breaks ties, so the order is stable and no row shows up on two pages.
       order: [
-        [query.sortBy, direction],
+        [SORT_COLUMNS[query.sortBy], direction],
         ['id', direction],
       ],
       limit: query.limit,

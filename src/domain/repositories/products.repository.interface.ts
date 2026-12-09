@@ -4,7 +4,7 @@ import type { Product, ProductSort } from '../models/product.model.js';
 export interface NewProduct {
   productToken: string;
   name: string;
-  price: string;
+  priceCents: number;
   stock: number;
 }
 

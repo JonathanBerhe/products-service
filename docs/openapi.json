@@ -809,7 +809,7 @@
           },
           "message": {
             "type": "string",
-            "example": "price must be a decimal number >= 0 with at most 2 decimal places"
+            "example": "price must be a number >= 0 with at most 2 decimal places, for example 24.99"
           }
         },
         "required": ["field", "message"]
@@ -885,20 +885,11 @@
             "maxLength": 255
           },
           "price": {
-            "description": "Unit price, at least 0 and at most 9999999999.99, with up to 2 decimal places. Send a JSON number or a decimal string. Responses always use a string, for example \"24.99\".",
-            "oneOf": [
-              {
-                "type": "string",
-                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
-                "example": "24.99"
-              },
-              {
-                "type": "number",
-                "minimum": 0,
-                "example": 24.99
-              }
-            ],
-            "example": "24.99"
+            "type": "number",
+            "description": "Unit price as a JSON number, at least 0 and at most 9999999999.99, with up to 2 decimal places. A value with more decimals is refused, not rounded. The service stores the price as an integer number of cents.",
+            "minimum": 0,
+            "maximum": 9999999999.99,
+            "example": 24.99
           },
           "stock": {
             "type": "number",
@@ -926,10 +917,9 @@
             "example": "Wireless Mouse"
           },
           "price": {
-            "type": "string",
-            "example": "24.99",
-            "format": "decimal",
-            "description": "Exact decimal with 2 decimal places."
+            "type": "number",
+            "example": 24.99,
+            "description": "Unit price as a JSON number with up to 2 decimal places, converted from the integer cents that the service stores. 89.90 shows as 89.9."
           },
           "stock": {
             "type": "number",

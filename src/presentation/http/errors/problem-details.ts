@@ -26,7 +26,9 @@ export class FieldErrorDto implements FieldError {
   @ApiProperty({ example: 'price' })
   field: string;
 
-  @ApiProperty({ example: 'price must be a decimal number >= 0 with at most 2 decimal places' })
+  @ApiProperty({
+    example: 'price must be a number >= 0 with at most 2 decimal places, for example 24.99',
+  })
   message: string;
 }
 

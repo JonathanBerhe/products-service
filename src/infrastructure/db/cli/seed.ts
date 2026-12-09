@@ -10,14 +10,14 @@ import { buildSequelizeOptions } from '../sequelize-options.js';
 import { loadDotEnvForCli } from './load-env.js';
 
 const DEMO_PRODUCTS = [
-  { productToken: 'KB-MECH-001', name: 'Mechanical Keyboard', price: '89.90', stock: 120 },
-  { productToken: 'MS-WL-002', name: 'Wireless Mouse', price: '24.99', stock: 340 },
-  { productToken: 'MN-27-4K', name: '27" 4K Monitor', price: '329.00', stock: 45 },
-  { productToken: 'HD-NC-010', name: 'Noise Cancelling Headphones', price: '199.50', stock: 80 },
-  { productToken: 'CB-USBC-2M', name: 'USB-C Cable 2 m', price: '9.99', stock: 1000 },
-  { productToken: 'DK-TB4-PRO', name: 'Thunderbolt 4 Dock', price: '249.00', stock: 0 },
-  { productToken: 'WC-HD-1080', name: 'HD Webcam', price: '59.00', stock: 150 },
-  { productToken: 'SSD-NVME-1T', name: 'NVMe SSD 1 TB', price: '74.90', stock: 210 },
+  { productToken: 'KB-MECH-001', name: 'Mechanical Keyboard', priceCents: 8990, stock: 120 },
+  { productToken: 'MS-WL-002', name: 'Wireless Mouse', priceCents: 2499, stock: 340 },
+  { productToken: 'MN-27-4K', name: '27" 4K Monitor', priceCents: 32900, stock: 45 },
+  { productToken: 'HD-NC-010', name: 'Noise Cancelling Headphones', priceCents: 19950, stock: 80 },
+  { productToken: 'CB-USBC-2M', name: 'USB-C Cable 2 m', priceCents: 999, stock: 1000 },
+  { productToken: 'DK-TB4-PRO', name: 'Thunderbolt 4 Dock', priceCents: 24900, stock: 0 },
+  { productToken: 'WC-HD-1080', name: 'HD Webcam', priceCents: 5900, stock: 150 },
+  { productToken: 'SSD-NVME-1T', name: 'NVMe SSD 1 TB', priceCents: 7490, stock: 210 },
 ];
 
 async function main(): Promise<void> {
