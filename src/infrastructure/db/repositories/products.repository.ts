@@ -86,6 +86,8 @@ export class ProductsRepository implements IProductsRepository {
     const withinBounds = delta < 0 ? { [Op.gte]: -delta } : { [Op.lte]: MAX_STOCK - delta };
 
     return this.sequelize.transaction(async (transaction) => {
+      // Not Model.increment(): on MySQL it returns [[result, affectedRows]], which its typings
+      // do not describe. update() returns a typed [affectedRows].
       const [affectedRows] = await this.products.update(
         // `delta` is a validated integer, and escape() quotes it anyway (defense in depth).
         { stock: literal(`\`stock\` + ${this.sequelize.escape(delta)}`) },

@@ -24,7 +24,6 @@ import { buildSequelizeOptions } from './sequelize-options.js';
           synchronize: false,
           retryAttempts: db.connectRetry.attempts,
           retryDelay: db.connectRetry.delayMs,
-          autoCloseConnection: true,
         };
       },
     }),

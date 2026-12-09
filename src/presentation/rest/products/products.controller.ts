@@ -49,7 +49,6 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
   @Can(ProductPolicy, 'write')
   @ApiOperation({
     summary: 'Create a product',
